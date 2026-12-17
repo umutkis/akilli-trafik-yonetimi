@@ -221,4 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-printf '\n# Uretilen trafik dosyalari\nsumo_network/scenarios/*.trips.xml\nsumo_network/scenarios/*.rou.xml\nsumo_network/scenarios/*.rou.alt.xml\n' >> .gitignore
+
+# Uretilen trafik dosyalari
+sumo_network/scenarios/*.trips.xml
+sumo_network/scenarios/*.rou.xml
+sumo_network/scenarios/*.rou.alt.xml
