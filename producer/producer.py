@@ -4,6 +4,7 @@ import os
 import shutil
 import sys
 import time
+import uuid
 
 import traci
 
@@ -54,6 +55,7 @@ def main():
     if not os.path.exists(routes):
         sys.exit(f"Rota dosyasi yok: {routes}. Once generate_routes.py calistir.")
 
+    run_id = str(uuid.uuid4())
     send, flush = make_sink()
     traci.start([
         find_sumo(), "-n", NET, "-a", TLS_ADD, "-r", routes,
@@ -66,6 +68,7 @@ def main():
             for tls_id in TLS_IDS:
                 msg = {
                     "schema_version": 1,
+                    "run_id": run_id,
                     "sim_time": sim_time,
                     "emit_ts_ms": int(time.time() * 1000),
                     "scenario": args.scenario,
