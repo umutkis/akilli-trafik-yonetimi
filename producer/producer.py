@@ -24,13 +24,15 @@ TOPIC = os.getenv("KAFKA_TOPIC_TRAFFIC_RAW", "traffic.raw")
 BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
 CONTROL_MODE = os.getenv("CONTROL_MODE", "fixed")
 SIM_END = int(os.getenv("SIM_END_S", "900"))
+STEP_DELAY = float(os.getenv("STEP_DELAY_S", "0"))
+SUMO_BINARY = os.getenv("SUMO_BINARY", "sumo")
 
 
 def find_sumo():
-    path = shutil.which("sumo")
+    path = shutil.which(SUMO_BINARY)
     if path:
         return path
-    return os.path.join(os.getenv("SUMO_HOME", ""), "bin", "sumo.exe")
+    return os.path.join(os.getenv("SUMO_HOME", ""), "bin", SUMO_BINARY + ".exe")
 
 
 def make_sink():
@@ -61,11 +63,20 @@ def main():
 
     run_id = str(uuid.uuid4())
     send, flush = make_sink()
-    traci.start([
+    command = [
         find_sumo(), "-n", NET, "-a", TLS_ADD, "-r", routes,
         "--seed", str(args.seed), "--no-warnings", "--no-step-log",
-    ])
+    ]
+    if SUMO_BINARY.endswith("gui"):
+        command += ["--start", "--quit-on-end"]
+    traci.start(command)
+    controller = None
     try:
+        if SINK == "kafka":
+            from signal_controller import SignalController
+
+            controller = SignalController(BOOTSTRAP, run_id, CONTROL_MODE, TLS_IDS)
+        print(f"run_id={run_id} mod={CONTROL_MODE}", file=sys.stderr, flush=True)
         for _ in range(SIM_END):
             traci.simulationStep()
             sim_time = traci.simulation.getTime()
@@ -82,7 +93,13 @@ def main():
                 }
                 msg.update(junction_metrics(tls_id))
                 send(msg)
+            if controller:
+                controller.step(sim_time)
+            if STEP_DELAY:
+                time.sleep(STEP_DELAY)
         flush()
+        if controller:
+            controller.close()
     finally:
         traci.close()
 

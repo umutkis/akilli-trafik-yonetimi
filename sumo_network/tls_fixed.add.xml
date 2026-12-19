@@ -10,16 +10,60 @@
     <phase duration="16" state="rrrrrrGGrrrrrrGG" />
     <phase duration="4" state="rrrrrryyrrrrrryy" />
   </tlLogic>
+  <tlLogic id="cluster_14337420202_261369056" type="static" programID="favor_x" offset="0">
+    <phase duration="22" state="GGrrrrrrGGrrrrrr" />
+    <phase duration="4" state="yyrrrrrryyrrrrrr" />
+    <phase duration="22" state="rrGGrrrrrrGGrrrr" />
+    <phase duration="4" state="rryyrrrrrryyrrrr" />
+    <phase duration="10" state="rrrrGGggrrrrGGrr" />
+    <phase duration="4" state="rrrryyggrrrryyrr" />
+    <phase duration="10" state="rrrrrrGGrrrrrrGG" />
+    <phase duration="4" state="rrrrrryyrrrrrryy" />
+  </tlLogic>
+  <tlLogic id="cluster_14337420202_261369056" type="static" programID="favor_y" offset="0">
+    <phase duration="10" state="GGrrrrrrGGrrrrrr" />
+    <phase duration="4" state="yyrrrrrryyrrrrrr" />
+    <phase duration="10" state="rrGGrrrrrrGGrrrr" />
+    <phase duration="4" state="rryyrrrrrryyrrrr" />
+    <phase duration="22" state="rrrrGGggrrrrGGrr" />
+    <phase duration="4" state="rrrryyggrrrryyrr" />
+    <phase duration="22" state="rrrrrrGGrrrrrrGG" />
+    <phase duration="4" state="rrrrrryyrrrrrryy" />
+  </tlLogic>
   <tlLogic id="joinedS_14337420223_cluster_14337420234_261369058" type="static" programID="fixed" offset="0">
     <phase duration="36" state="GGGGgGggrrr" />
     <phase duration="4" state="GyGyyyyyrrr" />
     <phase duration="36" state="GrGrrrrrGGg" />
     <phase duration="4" state="GrGrrrrryyy" />
   </tlLogic>
+  <tlLogic id="joinedS_14337420223_cluster_14337420234_261369058" type="static" programID="favor_x" offset="0">
+    <phase duration="48" state="GGGGgGggrrr" />
+    <phase duration="4" state="GyGyyyyyrrr" />
+    <phase duration="24" state="GrGrrrrrGGg" />
+    <phase duration="4" state="GrGrrrrryyy" />
+  </tlLogic>
+  <tlLogic id="joinedS_14337420223_cluster_14337420234_261369058" type="static" programID="favor_y" offset="0">
+    <phase duration="24" state="GGGGgGggrrr" />
+    <phase duration="4" state="GyGyyyyyrrr" />
+    <phase duration="48" state="GrGrrrrrGGg" />
+    <phase duration="4" state="GrGrrrrryyy" />
+  </tlLogic>
   <tlLogic id="cluster_14337420261_261397253" type="static" programID="fixed" offset="0">
     <phase duration="36" state="GGggrrrrGGggrrrr" />
     <phase duration="4" state="yyyyrrrryyyyrrrr" />
     <phase duration="36" state="rrrrGGggrrrrGGgg" />
+    <phase duration="4" state="rrrryyyyrrrryyyy" />
+  </tlLogic>
+  <tlLogic id="cluster_14337420261_261397253" type="static" programID="favor_x" offset="0">
+    <phase duration="48" state="GGggrrrrGGggrrrr" />
+    <phase duration="4" state="yyyyrrrryyyyrrrr" />
+    <phase duration="24" state="rrrrGGggrrrrGGgg" />
+    <phase duration="4" state="rrrryyyyrrrryyyy" />
+  </tlLogic>
+  <tlLogic id="cluster_14337420261_261397253" type="static" programID="favor_y" offset="0">
+    <phase duration="24" state="GGggrrrrGGggrrrr" />
+    <phase duration="4" state="yyyyrrrryyyyrrrr" />
+    <phase duration="48" state="rrrrGGggrrrrGGgg" />
     <phase duration="4" state="rrrryyyyrrrryyyy" />
   </tlLogic>
   <WAUT id="start_fixed" refTime="0" startProg="fixed" />
