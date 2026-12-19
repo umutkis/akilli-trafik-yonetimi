@@ -40,8 +40,12 @@ def make_sink():
         producer = KafkaProducer(
             bootstrap_servers=BOOTSTRAP,
             value_serializer=lambda m: json.dumps(m).encode("utf-8"),
+            key_serializer=lambda k: k.encode("utf-8"),
         )
-        return lambda msg: producer.send(TOPIC, msg), producer.flush
+        return (
+            lambda msg: producer.send(TOPIC, key=f"{msg['run_id']}|{msg['junction_id']}", value=msg),
+            producer.flush,
+        )
     return (lambda msg: print(json.dumps(msg, ensure_ascii=False))), (lambda: None)
 
 
