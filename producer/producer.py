@@ -4,6 +4,7 @@ import os
 import shutil
 import sys
 import time
+import uuid
 
 import traci
 
@@ -23,13 +24,15 @@ TOPIC = os.getenv("KAFKA_TOPIC_TRAFFIC_RAW", "traffic.raw")
 BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
 CONTROL_MODE = os.getenv("CONTROL_MODE", "fixed")
 SIM_END = int(os.getenv("SIM_END_S", "900"))
+STEP_DELAY = float(os.getenv("STEP_DELAY_S", "0"))
+SUMO_BINARY = os.getenv("SUMO_BINARY", "sumo")
 
 
 def find_sumo():
-    path = shutil.which("sumo")
+    path = shutil.which(SUMO_BINARY)
     if path:
         return path
-    return os.path.join(os.getenv("SUMO_HOME", ""), "bin", "sumo.exe")
+    return os.path.join(os.getenv("SUMO_HOME", ""), "bin", SUMO_BINARY + ".exe")
 
 
 def make_sink():
@@ -39,8 +42,12 @@ def make_sink():
         producer = KafkaProducer(
             bootstrap_servers=BOOTSTRAP,
             value_serializer=lambda m: json.dumps(m).encode("utf-8"),
+            key_serializer=lambda k: k.encode("utf-8"),
         )
-        return lambda msg: producer.send(TOPIC, msg), producer.flush
+        return (
+            lambda msg: producer.send(TOPIC, key=f"{msg['run_id']}|{msg['junction_id']}", value=msg),
+            producer.flush,
+        )
     return (lambda msg: print(json.dumps(msg, ensure_ascii=False))), (lambda: None)
 
 
@@ -54,18 +61,29 @@ def main():
     if not os.path.exists(routes):
         sys.exit(f"Rota dosyasi yok: {routes}. Once generate_routes.py calistir.")
 
+    run_id = str(uuid.uuid4())
     send, flush = make_sink()
-    traci.start([
+    command = [
         find_sumo(), "-n", NET, "-a", TLS_ADD, "-r", routes,
         "--seed", str(args.seed), "--no-warnings", "--no-step-log",
-    ])
+    ]
+    if SUMO_BINARY.endswith("gui"):
+        command += ["--start", "--quit-on-end"]
+    traci.start(command)
+    controller = None
     try:
+        if SINK == "kafka":
+            from signal_controller import SignalController
+
+            controller = SignalController(BOOTSTRAP, run_id, CONTROL_MODE, TLS_IDS)
+        print(f"run_id={run_id} mod={CONTROL_MODE}", file=sys.stderr, flush=True)
         for _ in range(SIM_END):
             traci.simulationStep()
             sim_time = traci.simulation.getTime()
             for tls_id in TLS_IDS:
                 msg = {
                     "schema_version": 1,
+                    "run_id": run_id,
                     "sim_time": sim_time,
                     "emit_ts_ms": int(time.time() * 1000),
                     "scenario": args.scenario,
@@ -75,7 +93,13 @@ def main():
                 }
                 msg.update(junction_metrics(tls_id))
                 send(msg)
+            if controller:
+                controller.step(sim_time)
+            if STEP_DELAY:
+                time.sleep(STEP_DELAY)
         flush()
+        if controller:
+            controller.close()
     finally:
         traci.close()
 

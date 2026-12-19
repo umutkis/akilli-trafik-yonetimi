@@ -1,6 +1,3 @@
-"""OSM verisini resmi OSM API (map endpoint) uzerinden indirir.
-Sinir kutusu ortam degiskeninden okunur: OSM_BBOX=min_lon,min_lat,max_lon,max_lat
-"""
 import os
 import sys
 import urllib.request
