@@ -76,6 +76,24 @@ services:
     networks:
       - traffic_network
 
+      
+  spark-metrics:
+    build: ./spark_streaming
+    command: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "/opt/app/metrics_job.py"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC_TRAFFIC_RAW: ${KAFKA_TOPIC_TRAFFIC_RAW:-traffic.raw}
+      KAFKA_TOPIC_TRAFFIC_METRICS: ${KAFKA_TOPIC_TRAFFIC_METRICS:-traffic.metrics}
+      WINDOW_S: ${WINDOW_S:-5}
+    volumes:
+      - spark_checkpoints:/opt/checkpoints
+    restart: on-failure
+    networks:
+      - traffic_network
+
 volumes:
   clickhouse_data:
   kafka_data:

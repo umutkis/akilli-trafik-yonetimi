@@ -8,4 +8,4 @@ ADD https://repo1.maven.org/maven2/org/apache/commons/commons-pool2/2.11.1/commo
 RUN chmod 644 /opt/spark/jars/*.jar && mkdir -p /opt/checkpoints && chown 185:185 /opt/checkpoints
 USER 185
 
-COPY bronze_job.py /opt/app/
+COPY bronze_job.py metrics_job.py lane_groups.json /opt/app/
