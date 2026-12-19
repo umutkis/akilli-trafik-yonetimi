@@ -31,6 +31,9 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka_data:/var/lib/kafka/data
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
       interval: 5s
@@ -52,8 +55,31 @@ services:
     networks:
       - traffic_network
 
+  spark:
+    build: ./spark_streaming
+    command: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "/opt/app/bronze_job.py"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      clickhouse:
+        condition: service_started
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC_TRAFFIC_RAW: ${KAFKA_TOPIC_TRAFFIC_RAW:-traffic.raw}
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_DB: traffic_db
+      CLICKHOUSE_USER: traffic_user
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Password required}
+    volumes:
+      - spark_checkpoints:/opt/checkpoints
+    restart: on-failure
+    networks:
+      - traffic_network
+
 volumes:
   clickhouse_data:
+  kafka_data:
+  spark_checkpoints:
 
 networks:
   traffic_network:
