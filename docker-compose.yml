@@ -76,7 +76,7 @@ services:
     networks:
       - traffic_network
 
-      
+
   spark-metrics:
     build: ./spark_streaming
     command: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "/opt/app/metrics_job.py"]
@@ -91,6 +91,23 @@ services:
     volumes:
       - spark_checkpoints:/opt/checkpoints
     restart: on-failure
+    networks:
+      - traffic_network
+
+      
+  grafana:
+    image: grafana/grafana:12.3.0
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      - clickhouse
+    environment:
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Password required}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Password required}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     networks:
       - traffic_network
 
