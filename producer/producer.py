@@ -9,6 +9,7 @@ import uuid
 import traci
 
 from traffic_metrics import junction_metrics
+from trip_results import write_results
 
 NET = os.getenv("NET_FILE", "sumo_network/hewlett.net.xml")
 TLS_ADD = os.getenv("TLS_ADD_FILE", "sumo_network/tls_fixed.add.xml")
@@ -26,6 +27,7 @@ CONTROL_MODE = os.getenv("CONTROL_MODE", "fixed")
 SIM_END = int(os.getenv("SIM_END_S", "900"))
 STEP_DELAY = float(os.getenv("STEP_DELAY_S", "0"))
 SUMO_BINARY = os.getenv("SUMO_BINARY", "sumo")
+RESULTS_DIR = os.getenv("RESULTS_DIR", "results")
 
 
 def find_sumo():
@@ -62,10 +64,14 @@ def main():
         sys.exit(f"Rota dosyasi yok: {routes}. Once generate_routes.py calistir.")
 
     run_id = str(uuid.uuid4())
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+    tripinfo = os.path.join(RESULTS_DIR, f"tripinfo_{run_id}.xml")
     send, flush = make_sink()
     command = [
         find_sumo(), "-n", NET, "-a", TLS_ADD, "-r", routes,
         "--seed", str(args.seed), "--no-warnings", "--no-step-log",
+        "--tripinfo-output", tripinfo,
+        "--tripinfo-output.write-unfinished", "--tripinfo-output.write-undeparted",
     ]
     if SUMO_BINARY.endswith("gui"):
         command += ["--start", "--quit-on-end"]
@@ -102,6 +108,9 @@ def main():
             controller.close()
     finally:
         traci.close()
+    if os.path.exists(tripinfo):
+        summary = write_results(tripinfo, RESULTS_DIR, run_id, args.scenario, args.seed, CONTROL_MODE)
+        print("yolculuk ozeti: " + json.dumps(summary), file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":

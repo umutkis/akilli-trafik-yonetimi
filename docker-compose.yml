@@ -76,7 +76,6 @@ services:
     networks:
       - traffic_network
 
-
   spark-metrics:
     build: ./spark_streaming
     command: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "/opt/app/metrics_job.py"]
@@ -94,7 +93,6 @@ services:
     networks:
       - traffic_network
 
-
   grafana:
     image: grafana/grafana:12.3.0
     ports:
@@ -110,9 +108,7 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     networks:
       - traffic_network
-      
 
-      
   producer:
     build: ./producer
     profiles: ["sim"]
@@ -130,9 +126,9 @@ services:
       STEP_DELAY_S: ${STEP_DELAY_S:-0}
     volumes:
       - ./sumo_network:/app/sumo_network:ro
+      - ./results:/app/results
     networks:
       - traffic_network
-
 
 volumes:
   clickhouse_data:
