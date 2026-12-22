@@ -94,6 +94,39 @@ services:
     networks:
       - traffic_network
 
+  controller:
+    build: ./controller
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      clickhouse:
+        condition: service_started
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC_TRAFFIC_METRICS: ${KAFKA_TOPIC_TRAFFIC_METRICS:-traffic.metrics}
+      KAFKA_TOPIC_SIGNAL_PLANS: ${KAFKA_TOPIC_SIGNAL_PLANS:-signal.plans}
+      KAFKA_TOPIC_SIGNAL_APPLIED: ${KAFKA_TOPIC_SIGNAL_APPLIED:-signal.applied}
+      CLICKHOUSE_URL: http://clickhouse:8123
+      CLICKHOUSE_DB: traffic_db
+      CLICKHOUSE_USER: traffic_user
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Password required}
+      RESULTS_DIR: /app/results
+      WINDOW_S: ${WINDOW_S:-5}
+      SUMO_STEP_LENGTH: "1"
+      CONTROLLER_GROUP: ${CONTROLLER_GROUP:-threshold-v1}
+      HIGH_THRESHOLD: ${HIGH_THRESHOLD:-10}
+      LOW_THRESHOLD: ${LOW_THRESHOLD:-5}
+      MIN_DIFFERENCE: ${MIN_DIFFERENCE:-3}
+      REQUIRED_WINDOWS: ${REQUIRED_WINDOWS:-2}
+      EXIT_THRESHOLD: ${EXIT_THRESHOLD:-7}
+      COOLDOWN_S: ${COOLDOWN_S:-80}
+      FEEDBACK_TIMEOUT_S: ${FEEDBACK_TIMEOUT_S:-120}
+    volumes:
+      - ./results:/app/results:ro
+    networks:
+      - traffic_network
+    restart: on-failure
+
 volumes:
   clickhouse_data:
   kafka_data:
