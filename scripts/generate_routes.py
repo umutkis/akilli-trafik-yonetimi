@@ -5,6 +5,8 @@ import random
 import shutil
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
+from collections import Counter
 
 CONFIG = os.getenv("SCENARIO_FILE", "sumo_network/scenarios/scenarios.json")
 NET = os.getenv("NET_FILE", "sumo_network/hewlett.net.xml")
@@ -57,6 +59,31 @@ def find_duarouter():
     sys.exit("duarouter bulunamadi. SUMO_HOME ayarli mi?")
 
 
+def route_edges(path):
+    edges = {}
+    for vehicle in ET.parse(path).getroot().iter("vehicle"):
+        route = vehicle.find("route")
+        if route is not None:
+            edges[vehicle.get("id")] = route.get("edges", "").split()
+    return edges
+
+
+def loss_report(trips, routes_path):
+    routes = route_edges(routes_path)
+    lost = Counter()
+    for i, (_, a, b) in enumerate(trips):
+        edges = routes.get(f"veh{i}", [])
+        if len(edges) < 2 or edges[0] != a or edges[-1] != b:
+            lost[(a, b)] += 1
+    total_lost = sum(lost.values())
+    return {
+        "requested": len(trips),
+        "routed": len(trips) - total_lost,
+        "lost": total_lost,
+        "lost_by_pair": [{"from": a, "to": b, "count": n} for (a, b), n in sorted(lost.items())],
+    }
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("scenario")
@@ -74,7 +101,17 @@ def main():
          "-o", base + ".rou.xml", "--ignore-errors", "--no-warnings"],
         check=True,
     )
-    print(f"{args.scenario} seed={args.seed}: {len(trips)} arac -> {base}.rou.xml")
+    report = loss_report(trips, base + ".rou.xml")
+    with open(base + ".report.json", "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2)
+    print(
+        f"{args.scenario} seed={args.seed}: istenen={report['requested']} "
+        f"rotalanan={report['routed']} kayip={report['lost']} -> {base}.rou.xml"
+    )
+    for pair in report["lost_by_pair"]:
+        print(f"  KAYIP: {pair['from']} -> {pair['to']}: {pair['count']} arac")
+    if report["lost"]:
+        print("  UYARI: bazi araclar rota bulamadi, ayrintilar " + base + ".report.json")
 
 
 if __name__ == "__main__":

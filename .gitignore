@@ -226,3 +226,4 @@ __marimo__/
 sumo_network/scenarios/*.trips.xml
 sumo_network/scenarios/*.rou.xml
 sumo_network/scenarios/*.rou.alt.xml
+results/

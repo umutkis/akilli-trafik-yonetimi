@@ -76,7 +76,6 @@ services:
     networks:
       - traffic_network
 
-      
   spark-metrics:
     build: ./spark_streaming
     command: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "/opt/app/metrics_job.py"]
@@ -94,6 +93,42 @@ services:
     networks:
       - traffic_network
 
+  grafana:
+    image: grafana/grafana:12.3.0
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      - clickhouse
+    environment:
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Password required}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Password required}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - traffic_network
+
+  producer:
+    build: ./producer
+    profiles: ["sim"]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      PRODUCER_SINK: kafka
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC_TRAFFIC_RAW: ${KAFKA_TOPIC_TRAFFIC_RAW:-traffic.raw}
+      KAFKA_TOPIC_SIGNAL_PLANS: ${KAFKA_TOPIC_SIGNAL_PLANS:-signal.plans}
+      KAFKA_TOPIC_SIGNAL_APPLIED: ${KAFKA_TOPIC_SIGNAL_APPLIED:-signal.applied}
+      CONTROL_MODE: ${CONTROL_MODE:-fixed}
+      SIM_END_S: ${SIM_END_S:-900}
+      STEP_DELAY_S: ${STEP_DELAY_S:-0}
+    volumes:
+      - ./sumo_network:/app/sumo_network:ro
+      - ./results:/app/results
+    networks:
+      - traffic_network
   controller:
     build: ./controller
     depends_on:
@@ -114,11 +149,11 @@ services:
       WINDOW_S: ${WINDOW_S:-5}
       SUMO_STEP_LENGTH: "1"
       CONTROLLER_GROUP: ${CONTROLLER_GROUP:-threshold-v1}
-      HIGH_THRESHOLD: ${HIGH_THRESHOLD:-10}
-      LOW_THRESHOLD: ${LOW_THRESHOLD:-5}
-      MIN_DIFFERENCE: ${MIN_DIFFERENCE:-3}
+      HIGH_THRESHOLD: ${HIGH_THRESHOLD:-6}
+      LOW_THRESHOLD: ${LOW_THRESHOLD:-3}
+      MIN_DIFFERENCE: ${MIN_DIFFERENCE:-2}
       REQUIRED_WINDOWS: ${REQUIRED_WINDOWS:-2}
-      EXIT_THRESHOLD: ${EXIT_THRESHOLD:-7}
+      EXIT_THRESHOLD: ${EXIT_THRESHOLD:-4}
       COOLDOWN_S: ${COOLDOWN_S:-80}
       FEEDBACK_TIMEOUT_S: ${FEEDBACK_TIMEOUT_S:-120}
     volumes:
