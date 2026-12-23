@@ -150,6 +150,27 @@ Mesaj anahtarı `run_id|junction_id` biçimindedir.
 
 `signal.applied`, karar alanlarına şunları ekler: `status (applied|failed|rejected), status_detail, applied_ts_ms, applied_sim_s, actual_plan_id`. Başarı yalnızca SUMO'da doğrulandıktan sonra bildirilir.
 
+## Sonuçlar
+
+18 koşunun (3 senaryo × 3 seed × 2 mod) hepsi tamamlandı ve her birinde 2.700 ham ölçüm kaydedildi. Tabloda pozitif değer iyileşmedir (fixed'e göre yüzde değişim, üç seed ortalaması).
+
+| Senaryo | Bekleme | Seyahat | Duruş | Kuyruk | Hız | Throughput |
+|---|---|---|---|---|---|---|
+| `normal` | +5,3 % | 0,0 % | +1,0 % | +5,3 % | +6,6 % | +3,7 % |
+| `surge` | **+23,5 %** | **+14,9 %** | +15,0 % | **+20,5 %** | +28,9 % | +7,2 % |
+| `side_heavy` | -2,3 % | -2,4 % | -2,6 % | +0,5 % | +1,6 % | +2,3 % |
+
+![Senaryo bazında ortalama iyileşme](docs/sonuc_iyilesme.png)
+
+![Koşu bazında bekleme süresi](docs/sonuc_bekleme.png)
+
+- **surge:** Üç seed'in hepsinde belirgin iyileşme var (bekleme %17 ile %28 arası). Adaptif kontrolde daha fazla araç yolculuğunu bitirdi.
+- **normal:** Karışık. Seed 42 ve 44'te iyileşme, seed 43'te küçük kötüleşme var. Fark seed'ler arası değişimle aynı büyüklükte.
+- **side_heavy:** Fayda yok. Seed 43 ve 44'te controller hiç karar üretmedi (sonuçlar fixed ile aynı), seed 42'de bekleme %6,8 arttı.
+- **Sistem:** 48 karardan 43'ü uygulandı ve SUMO'da doğrulandı. 5 karar simülasyon bittikten sonra ulaştığı için reddedildi. Uçtan uca gecikme koşu ortalaması olarak 20 ile 30 sn arasında, ortalama yaklaşık 25 sn.
+
+Seed bazında ayrıntılı tablolar ve yorum proje raporunda yer alır.
+
 ## Sonuçları inceleme
 
 Grafana panelinde canlı durumun yanında **koşu özeti**, **fixed/threshold karşılaştırması**, **uçtan uca gecikme** ve **karar durumu** panelleri bulunur. Aynı bilgiler SQL ile de alınabilir:
@@ -175,7 +196,7 @@ Yolculuk bekleme, süre ve duruş ortalamaları yalnızca **tamamlanan araçlar�
 ## Bilinen sınırlamalar
 
 - **Kuyruk ölçümü kısa şeritle sınırlıdır.** Kuyruk yalnızca ışığın hemen önündeki şeritlerde sayılır. Geriye taşan kuyruk görünmez.
-- **`side_heavy` senaryosunda A kavşağı darboğazdır.** Yan yoldan gelen araçlar A'nın kırmızısında birikir. Tanımlı plan süreleri bunu tek başına çözmeye yetmez, bu senaryoda iyileşme sınırlı kalır.
+- **`side_heavy` senaryosunda A kavşağı darboğazdır.** Yan yoldan gelen araçlar A'nın kırmızısında birikir. Kuyruk ölçüm şeritlerinde eşiği aşmadığı için controller çoğu koşuda devreye girmez ve bu senaryoda iyileşme görülmez.
 - **Karar anında uygulanmaz.** Plan değişimi bir sonraki çevrim başında yapılır, bu da uçtan uca gecikmeye en fazla bir çevrim (80 sn) ekler.
 - Controller durumu bellektedir. Servis yeniden başlarsa veya yanıt zaman aşımından sonra gelirse yerel durumla gerçek plan ayrışabilir. Böyle bir koşu yeni bir `run_id` ile tekrarlanmalıdır.
 - Gerçek zamana yakın yavaşlatma (`STEP_DELAY_S`) her iki modda aynı kullanılmalıdır.
@@ -197,7 +218,7 @@ clickhouse/init/  Bronze, Silver, Gold, karar ve yolculuk tabloları
 grafana/          Veri kaynağı, panel yükleyici ve panel tanımı
 sumo_network/     Ağ, sinyal programları, senaryolar ve rota dosyaları
 scripts/          Ağ/rota/program üretimi ve deney betiği
-docs/             Mimari diyagram
+docs/             Mimari diyagram ve sonuç grafikleri
 results/          Koşu çıktıları (Git'e alınmaz)
 ```
 
