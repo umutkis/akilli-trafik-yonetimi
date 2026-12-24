@@ -1,0 +1,6 @@
+**
+!requirements.txt
+!scripts/generate_routes.py
+!producer/*.py
+!scripts/run_experiments.py
+!scripts/verify_live.py
