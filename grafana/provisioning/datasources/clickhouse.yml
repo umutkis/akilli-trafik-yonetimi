@@ -1,0 +1,15 @@
+apiVersion: 1
+datasources:
+  - name: Traffic
+    type: grafana-clickhouse-datasource
+    uid: traffic-db
+    isDefault: true
+    editable: false
+    jsonData:
+      host: clickhouse
+      port: 8123
+      protocol: http
+      username: traffic_user
+      defaultDatabase: traffic_db
+    secureJsonData:
+      password: $CLICKHOUSE_PASSWORD

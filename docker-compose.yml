@@ -2,8 +2,8 @@ services:
   clickhouse:
     image: clickhouse/clickhouse-server:25.8
     ports:
-      - "127.0.0.1:8123:8123"
-      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:${PORT_8123:-8123}:8123"
+      - "127.0.0.1:${PORT_9000:-9000}:9000"
     environment:
       CLICKHOUSE_DB: traffic_db
       CLICKHOUSE_USER: traffic_user
@@ -17,12 +17,12 @@ services:
   kafka:
     image: apache/kafka:3.8.0
     ports:
-      - "127.0.0.1:29092:29092"
+      - "127.0.0.1:${PORT_29092:-29092}:29092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_LISTENERS: PLAINTEXT://:9092,EXTERNAL://:29092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://127.0.0.1:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://127.0.0.1:${PORT_29092:-29092}
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
@@ -57,6 +57,7 @@ services:
 
   spark:
     build: ./spark_streaming
+    image: ${COMPOSE_PROJECT_NAME}-spark
     command: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "/opt/app/bronze_job.py"]
     depends_on:
       kafka-init:
@@ -78,7 +79,8 @@ services:
 
       
   spark-metrics:
-    build: ./spark_streaming
+    pull_policy: never
+    image: ${COMPOSE_PROJECT_NAME}-spark
     command: ["/opt/spark/bin/spark-submit", "--master", "local[2]", "/opt/app/metrics_job.py"]
     depends_on:
       kafka-init:
@@ -88,20 +90,22 @@ services:
       KAFKA_TOPIC_TRAFFIC_RAW: ${KAFKA_TOPIC_TRAFFIC_RAW:-traffic.raw}
       KAFKA_TOPIC_TRAFFIC_METRICS: ${KAFKA_TOPIC_TRAFFIC_METRICS:-traffic.metrics}
       WINDOW_S: ${WINDOW_S:-5}
+      METRICS_CHECKPOINT: /opt/checkpoints/metrics_v2
     volumes:
       - spark_checkpoints:/opt/checkpoints
     restart: on-failure
     networks:
       - traffic_network
 
-  controller:
+  controller: &controller
     build: ./controller
+    image: ${COMPOSE_PROJECT_NAME}-controller
     depends_on:
       kafka-init:
         condition: service_completed_successfully
       clickhouse:
         condition: service_started
-    environment:
+    environment: &control_env
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KAFKA_TOPIC_TRAFFIC_METRICS: ${KAFKA_TOPIC_TRAFFIC_METRICS:-traffic.metrics}
       KAFKA_TOPIC_SIGNAL_PLANS: ${KAFKA_TOPIC_SIGNAL_PLANS:-signal.plans}
@@ -110,6 +114,7 @@ services:
       CLICKHOUSE_DB: traffic_db
       CLICKHOUSE_USER: traffic_user
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Password required}
+      SERVICE_MODE: threshold
       RESULTS_DIR: /app/results
       WINDOW_S: ${WINDOW_S:-5}
       SUMO_STEP_LENGTH: "1"
@@ -123,11 +128,81 @@ services:
       FEEDBACK_TIMEOUT_S: ${FEEDBACK_TIMEOUT_S:-120}
     volumes:
       - ./results:/app/results:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; assert os.path.exists('/tmp/controller-ready')"]
+      interval: 3s
+      timeout: 2s
+      retries: 40
     networks:
       - traffic_network
     restart: on-failure
 
+  mappo:
+    <<: *controller
+    image: ${COMPOSE_PROJECT_NAME}-mappo
+    profiles: ["mappo"]
+    environment:
+      <<: *control_env
+      CONTROLLER_GROUP: mappo-v1
+      SERVICE_MODE: mappo
+      ACTOR_FILE: /app/actor.json
+      ACTOR_SHA256: ${ACTOR_SHA256:-6acd71e6575145e016419d211de6a34398423b7605f99fd36dfff4db316e814c}
+    volumes:
+      - ./mappo/actor_live.json:/app/actor.json:ro
+
+  producer:
+    profiles: ["simulation"]
+    build:
+      context: .
+      dockerfile: producer/Dockerfile
+    environment:
+      <<: *control_env
+      PRODUCER_SINK: kafka
+      KAFKA_TOPIC_TRAFFIC_RAW: ${KAFKA_TOPIC_TRAFFIC_RAW:-traffic.raw}
+      SCENARIO_OUT_DIR: /tmp/routes
+      CONTROL_MODE: ${CONTROL_MODE:-fixed}
+      SIM_END_S: ${SIM_END_S:-900}
+      STEP_DELAY_S: ${STEP_DELAY_S:-0.1}
+      PLAN_MAX_AGE_S: ${PLAN_MAX_AGE_S:-30}
+      SYNC_TIMEOUT_S: ${SYNC_TIMEOUT_S:-30}
+      IMPORT_TRIPS: "1"
+    command: ["${SCENARIO:-normal}", "--seed", "${SUMO_SEED:-42}"]
+    volumes:
+      - ./sumo_network:/app/sumo_network:ro
+      - ./results:/app/results
+      - ./mappo/config.py:/app/mappo/config.py:ro
+      - ./mappo/observations.py:/app/mappo/observations.py:ro
+      - ./spark_streaming/lane_groups.json:/app/spark_streaming/lane_groups.json:ro
+      - ./controller/config.py:/app/controller/config.py:ro
+      - ./controller/decision_logger.py:/app/controller/decision_logger.py:ro
+    networks: [traffic_network]
+    depends_on:
+      controller:
+        condition: service_healthy
+      spark:
+        condition: service_started
+      spark-metrics:
+        condition: service_started
+
+  grafana:
+    build: ./grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-${CLICKHOUSE_PASSWORD}}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/traffic.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Password required}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    networks: [traffic_network]
+    depends_on: [clickhouse]
+
 volumes:
+  grafana_data:
   clickhouse_data:
   kafka_data:
   spark_checkpoints:

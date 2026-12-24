@@ -1,0 +1,307 @@
+{
+  "uid": "traffic-live",
+  "title": "Hewlett · Canlı trafik",
+  "schemaVersion": 40,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Son koşu · Kavşaklar ve aktif planlar",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-db"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-db"
+          },
+          "refId": "A",
+          "rawSql": "SELECT multiIf(startsWith(junction_id,'cluster_14337420202'),'A',startsWith(junction_id,'joined'),'B','C') AS `Kavşak`, scenario AS `Senaryo`, seed AS `Tohum`, control_mode AS `Yöntem`, sim_time AS `Saniye`, program AS `Plan`, queue_len AS `Kuyruk`, waiting_time_s AS `Bekleme_sn`, mean_speed_ms AS `Hız` FROM traffic_db.silver_traffic_clean WHERE run_id=(SELECT run_id FROM traffic_db.bronze_traffic_raw ORDER BY emit_ts_ms DESC LIMIT 1) ORDER BY sim_time DESC, junction_id LIMIT 1 BY junction_id",
+          "queryType": "sql",
+          "editorType": "sql",
+          "format": 1
+        }
+      ],
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 5
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 2,
+      "title": "Kuyruk · araç",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-db"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-db"
+          },
+          "refId": "A",
+          "rawSql": "SELECT min(event_time) AS `time`, maxIf(toFloat64(queue_len),startsWith(junction_id,'cluster_14337420202')) AS `A`, maxIf(toFloat64(queue_len),startsWith(junction_id,'joined')) AS `B`, maxIf(toFloat64(queue_len),startsWith(junction_id,'cluster_14337420261')) AS `C` FROM traffic_db.silver_traffic_clean WHERE run_id=(SELECT run_id FROM traffic_db.bronze_traffic_raw ORDER BY emit_ts_ms DESC LIMIT 1) GROUP BY sim_time ORDER BY time",
+          "queryType": "sql",
+          "editorType": "sql",
+          "format": 0
+        }
+      ],
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Anlık toplam bekleme · saniye",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-db"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-db"
+          },
+          "refId": "A",
+          "rawSql": "SELECT min(event_time) AS `time`, maxIf(toFloat64(waiting_time_s),startsWith(junction_id,'cluster_14337420202')) AS `A`, maxIf(toFloat64(waiting_time_s),startsWith(junction_id,'joined')) AS `B`, maxIf(toFloat64(waiting_time_s),startsWith(junction_id,'cluster_14337420261')) AS `C` FROM traffic_db.silver_traffic_clean WHERE run_id=(SELECT run_id FROM traffic_db.bronze_traffic_raw ORDER BY emit_ts_ms DESC LIMIT 1) GROUP BY sim_time ORDER BY time",
+          "queryType": "sql",
+          "editorType": "sql",
+          "format": 0
+        }
+      ],
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Kontrol zaman çizelgesi · Son koşu",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-db"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-db"
+          },
+          "refId": "A",
+          "rawSql": "SELECT window_end_s AS `Pencere`, right(junction_id,9) AS `Kavşak`, plan_id AS `Seçim`, status AS `Durum`, actual_plan_id AS `Uygulanan`, applied_sim_s AS `Saniye`, applied_ts_ms-source_emit_ts_ms AS `Gecikme_ms`, reason AS `Neden` FROM traffic_db.signal_decisions FINAL WHERE run_id=(SELECT run_id FROM traffic_db.bronze_traffic_raw ORDER BY emit_ts_ms DESC LIMIT 1) ORDER BY window_end_s DESC, recorded_at DESC LIMIT 100",
+          "queryType": "sql",
+          "editorType": "sql",
+          "format": 1
+        }
+      ],
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 5,
+      "title": "Veri akışı ve karar gecikmesi · Son koşu",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-db"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-db"
+          },
+          "refId": "A",
+          "rawSql": "SELECT samples AS `Kayıt`, missing_samples AS `Eksik`, rows_per_s AS `Kayıt_sn`, ingest_ms AS `Yazım_ms`, applied_count AS `Uygulama`, avg_decision_ms AS `Karar_ms`, avg_latency_ms AS `Toplam_ms`, p95_latency_ms AS `P95_ms` FROM traffic_db.gold_stream_health LEFT JOIN traffic_db.gold_signal_latency USING(run_id) WHERE run_id=(SELECT run_id FROM traffic_db.bronze_traffic_raw ORDER BY emit_ts_ms DESC LIMIT 1)",
+          "queryType": "sql",
+          "editorType": "sql",
+          "format": 1
+        }
+      ],
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 6,
+      "title": "Tamamlanan koşular · Senaryo ve yöntem ortalamaları",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-db"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-db"
+          },
+          "refId": "A",
+          "rawSql": "SELECT scenario AS `Senaryo`,control_mode AS `Yöntem`,observation_s AS `Süre_sn`,count() AS `Tohum`,avg(wait_s) AS `Bekleme_sn`,avg(travel_s) AS `Yolculuk_sn`,avg(stops) AS `Duruş`,avg(queue) AS `Kuyruk`,avg(speed_mps) AS `Hız`,avg(flow) AS `Araç_saat`,avg(completed) AS `Tamamlanan`,avg(unfinished) AS `Ağda`,avg(not_departed) AS `Başlamayan` FROM traffic_db.gold_live_modes GROUP BY scenario, control_mode, observation_s ORDER BY scenario, control_mode",
+          "queryType": "sql",
+          "editorType": "sql",
+          "format": 1
+        }
+      ],
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 7,
+      "title": "Aynı rotalarda iyileşme (%) · Pozitif değer daha iyi",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "traffic-db"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "traffic-db"
+          },
+          "refId": "A",
+          "rawSql": "SELECT scenario AS `Senaryo`,reference_mode AS `Referans`,model_mode AS `Yöntem`,observation_s AS `Süre_sn`,count() AS `Tohum`,avg(wait_gain_pct) AS `Bekleme`,avg(travel_gain_pct) AS `Yolculuk`,avg(stops_gain_pct) AS `Duruş`,avg(queue_gain_pct) AS `Kuyruk`,avg(speed_gain_pct) AS `Hız`,avg(flow_gain_pct) AS `Akış` FROM traffic_db.gold_live_comparison GROUP BY scenario, reference_mode, model_mode, observation_s ORDER BY scenario,reference_mode,model_mode",
+          "queryType": "sql",
+          "editorType": "sql",
+          "format": 1
+        }
+      ],
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}
