@@ -5,11 +5,16 @@ import shutil
 import sys
 import time
 import uuid
+import subprocess
+import tempfile
+from pathlib import Path
 
 import traci
 
 from traffic_metrics import junction_metrics
-from trip_results import write_results
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 NET = os.getenv("NET_FILE", "sumo_network/hewlett.net.xml")
 TLS_ADD = os.getenv("TLS_ADD_FILE", "sumo_network/tls_fixed.add.xml")
@@ -22,12 +27,11 @@ TLS_IDS = os.getenv(
 ).split(",")
 SINK = os.getenv("PRODUCER_SINK", "console")
 TOPIC = os.getenv("KAFKA_TOPIC_TRAFFIC_RAW", "traffic.raw")
-BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
+BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:29092")
 CONTROL_MODE = os.getenv("CONTROL_MODE", "fixed")
 SIM_END = int(os.getenv("SIM_END_S", "900"))
 STEP_DELAY = float(os.getenv("STEP_DELAY_S", "0"))
 SUMO_BINARY = os.getenv("SUMO_BINARY", "sumo")
-RESULTS_DIR = os.getenv("RESULTS_DIR", "results")
 
 
 def find_sumo():
@@ -59,26 +63,38 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
+    if CONTROL_MODE not in ("fixed", "threshold", "mappo") or SIM_END <= 0:
+        parser.error("Invalid control mode or duration")
+    if CONTROL_MODE != "fixed" and SINK != "kafka":
+        parser.error("Adaptive modes require PRODUCER_SINK=kafka")
+    if CONTROL_MODE == "mappo":
+        from mappo.observations import extra_queues, check_lanes
+        from mappo.config import JUNCTIONS
+        if tuple(TLS_IDS) != JUNCTIONS:
+            parser.error("Invalid MAPPO junction order")
     routes = os.path.join(SCENARIO_DIR, f"{args.scenario}_s{args.seed}.rou.xml")
     if not os.path.exists(routes):
-        sys.exit(f"Rota dosyasi yok: {routes}. Once generate_routes.py calistir.")
+        subprocess.run([sys.executable, "-B", "scripts/generate_routes.py", args.scenario,
+                        "--seed", str(args.seed)], check=True)
 
     run_id = str(uuid.uuid4())
-    os.makedirs(RESULTS_DIR, exist_ok=True)
-    tripinfo = os.path.join(RESULTS_DIR, f"tripinfo_{run_id}.xml")
     send, flush = make_sink()
     command = [
         find_sumo(), "-n", NET, "-a", TLS_ADD, "-r", routes,
         "--seed", str(args.seed), "--no-warnings", "--no-step-log",
-        "--tripinfo-output", tripinfo,
-        "--tripinfo-output.write-unfinished", "--tripinfo-output.write-undeparted",
     ]
     if SUMO_BINARY.endswith("gui"):
         command += ["--start", "--quit-on-end"]
+    temp = tempfile.TemporaryDirectory()
+    output = Path(temp.name) / "trips.xml"
+    if SINK == "kafka":
+        command += ["--tripinfo-output", str(output), "--tripinfo-output.write-unfinished"]
     traci.start(command)
     controller = None
     try:
-        if SINK == "kafka":
+        if CONTROL_MODE == "mappo":
+            check_lanes(traci.trafficlight, traci.lane.getIDList())
+        if SINK == "kafka" and CONTROL_MODE != "fixed":
             from signal_controller import SignalController
 
             controller = SignalController(BOOTSTRAP, run_id, CONTROL_MODE, TLS_IDS)
@@ -91,6 +107,7 @@ def main():
                     "schema_version": 1,
                     "run_id": run_id,
                     "sim_time": sim_time,
+                    "sim_end_s": SIM_END,
                     "emit_ts_ms": int(time.time() * 1000),
                     "scenario": args.scenario,
                     "seed": args.seed,
@@ -98,19 +115,30 @@ def main():
                     "junction_id": tls_id,
                 }
                 msg.update(junction_metrics(tls_id))
+                if CONTROL_MODE == "mappo":
+                    msg["extra"] = extra_queues(tls_id, msg, traci.lane)
                 send(msg)
             if controller:
                 controller.step(sim_time)
             if STEP_DELAY:
                 time.sleep(STEP_DELAY)
         flush()
-        if controller:
-            controller.close()
     finally:
-        traci.close()
-    if os.path.exists(tripinfo):
-        summary = write_results(tripinfo, RESULTS_DIR, run_id, args.scenario, args.seed, CONTROL_MODE)
-        print("yolculuk ozeti: " + json.dumps(summary), file=sys.stderr, flush=True)
+        try:
+            if controller:
+                controller.close()
+        finally:
+            traci.close()
+    if SINK == "kafka":
+        from trips import save_trips
+        summary = save_trips(output, routes, os.getenv("RESULTS_DIR", "results"), run_id,
+                             args.scenario, args.seed, CONTROL_MODE)
+        if os.getenv("IMPORT_TRIPS") == "1":
+            from controller.config import Settings
+            from controller.decision_logger import DecisionLogger
+            DecisionLogger(Settings()).import_run(run_id, SIM_END)
+        print(json.dumps(summary), flush=True)
+    temp.cleanup()
 
 
 if __name__ == "__main__":

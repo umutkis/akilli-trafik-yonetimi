@@ -1,8 +1,7 @@
 import json
 import os
 
-from pyspark.sql import SparkSession
-from pyspark.sql import functions as F
+
 
 BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
 RAW_TOPIC = os.getenv("KAFKA_TOPIC_TRAFFIC_RAW", "traffic.raw")
@@ -17,7 +16,7 @@ SCHEMA = (
     "schema_version INT, run_id STRING, sim_time DOUBLE, emit_ts_ms LONG, "
     "control_mode STRING, junction_id STRING, vehicle_count INT, queue_len INT, "
     "waiting_time_s DOUBLE, mean_speed_ms DOUBLE, occupancy_pct DOUBLE, "
-    "lanes ARRAY<STRUCT<lane_id: STRING, vehicle_count: INT, queue_len: INT>>"
+    "sim_end_s INT, program STRING, extra ARRAY<INT>, lanes ARRAY<STRUCT<lane_id: STRING, vehicle_count: INT, queue_len: INT>>"
 )
 
 with open(LANE_GROUPS, encoding="utf-8") as handle:
@@ -41,11 +40,12 @@ def summarize(key, samples):
     def average(values):
         return round(sum(values) / count, 2)
 
-    return {
+    result = {
         "run_id": run_id,
         "junction_id": junction_id,
         "control_mode": ordered[-1]["control_mode"],
         "window_end_s": window_end,
+        "sim_end_s": ordered[-1].get("sim_end_s"),
         "source_emit_ts_ms": ordered[-1]["emit_ts_ms"],
         "sample_count": count,
         "queue_avg": average([s["queue_len"] for s in ordered]),
@@ -56,6 +56,23 @@ def summarize(key, samples):
         "x_queue_avg": average([group_queue(s, group["x"]) for s in ordered]),
         "y_queue_avg": average([group_queue(s, group["y"]) for s in ordered]),
     }
+
+    if result["control_mode"] == "mappo":
+        plans = ("fixed", "favor_x", "favor_y")
+        # Eksik pencereyi veya seridi sifir kuyruk gibi gosterme
+        valid = (count == 5 and WINDOW_S == 5 and junction_id in GROUPS
+                 and sorted(samples) == list(range(window_end - 4, window_end + 1))
+                 and all(s["control_mode"] == "mappo" and s.get("program") in plans
+                         and s.get("extra") and len(s["extra"]) == 3
+                         and all(type(v) is int and v >= 0 for v in s["extra"])
+                         and set(group["x"] + group["y"]).issubset(
+                             lane["lane_id"] for lane in s["lanes"]) for s in ordered))
+        if valid:
+            result.update(vehicle_avg=vehicles / count, plan=plans.index(ordered[-1]["program"]),
+                          cycle_s=window_end % 80)
+            for i, key in enumerate(("upstream_near_avg", "upstream_far_avg", "connector_avg")):
+                result[key] = average(s["extra"][i] for s in ordered)
+    return result
 
 
 def collect_ready(rows):
@@ -97,6 +114,7 @@ def publish(batch, batch_id):
 
 
 def main():
+    from pyspark.sql import SparkSession, functions as F
     spark = (
         SparkSession.builder.appName("metrics")
         .config("spark.sql.shuffle.partitions", "4")
@@ -121,8 +139,8 @@ def main():
         .agg(
             F.collect_set(
                 F.struct(
-                    "sim_time", "emit_ts_ms", "control_mode", "vehicle_count", "queue_len",
-                    "waiting_time_s", "mean_speed_ms", "occupancy_pct", "lanes",
+                    "sim_time", "sim_end_s", "emit_ts_ms", "control_mode", "vehicle_count", "queue_len",
+                    "waiting_time_s", "mean_speed_ms", "occupancy_pct", "lanes", "program", "extra",
                 )
             ).alias("samples")
         )

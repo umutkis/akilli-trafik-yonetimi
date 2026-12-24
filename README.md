@@ -1,6 +1,6 @@
 # Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi
 
-Üç bağlantılı sinyalize kavşakta (Hewlett Veterans Memorial Triangle, New York) trafik yoğunluğunu gerçek zamanlı analiz eden ve ışık planını eşik tabanlı kurallarla seçen bir prototip. Sistem, sabit zamanlı kontrolle karşılaştırılır. Makine öğrenmesi veya pekiştirmeli öğrenme kullanılmaz.
+Üç bağlantılı sinyalize kavşakta (Hewlett Veterans Memorial Triangle, New York) trafik yoğunluğunu gerçek zamanlı analiz eden ve ışık planını eşik tabanlı kurallarla seçen bir prototip. Sistem, sabit zamanlı kontrolle karşılaştırılır. Pekiştirmeli öğrenme kullanan MAPPO, ayrı bir Compose profiliyle çalışan ek deneydir.
 
 ![Sistem mimarisi](docs/mimari.png)
 
@@ -17,7 +17,6 @@ Karar, Spark içinde değil ayrı bir serviste verilir. Analiz ve karar katmanla
 ## Gereksinimler
 
 - Docker Desktop (Compose v2)
-- Python 3.9 veya üstü (yalnızca `scripts/run_experiments.py` için, ek paket gerekmez)
 
 SUMO, Python kütüphaneleri ve Spark Docker imajlarının içindedir. Bilgisayara ayrıca SUMO kurmak gerekmez. Rota dosyaları depoda hazır gelir.
 
@@ -48,45 +47,42 @@ Diğer değerler (topic adları, eşikler, adres bilgileri) varsayılanlarıyla 
 docker compose up -d --build
 ```
 
-İlk kurulum birkaç dakika sürer. Kafka, topic'ler, iki Spark işi, ClickHouse, Threshold Controller ve Grafana ayağa kalkar. ClickHouse tabloları ve görünümleri (`clickhouse/init/01-06`) ilk açılışta otomatik oluşur. Durumu kontrol edin:
+İlk kurulum birkaç dakika sürer. Kafka, topic'ler, iki Spark işi, ClickHouse, Threshold Controller ve Grafana ayağa kalkar. ClickHouse tabloları ve görünümleri (`clickhouse/init/01-07`) ilk açılışta otomatik oluşur. Durumu kontrol edin:
 
 ```bash
 docker compose ps
 docker compose logs controller --tail 3
 ```
 
-`Controller ready` satırı görünmelidir. Grafana: <http://localhost:3001> (kullanıcı `admin`, parola `.env` içindeki `GRAFANA_PASSWORD`). Panel: **Dashboards → Trafik Sinyal Kontrolü**.
+`Controller ready` satırı görünmelidir. Grafana: <http://localhost:3000> (kullanıcı `admin`, parola `.env` içindeki `GRAFANA_PASSWORD`). Paneller: **Hewlett · Canlı trafik** (açılış sayfası) ve ayrıntılar için **Trafik Sinyal Kontrolü**.
 
 > **Mevcut bir ClickHouse volume'u varsa:** `01-03` hazırsa yeni tabloları bir kez uygulayın. Tablolar korunur, veri silinmez.
 >
 > ```bash
-> docker compose exec clickhouse sh -c 'for f in /docker-entrypoint-initdb.d/0[456]*.sql; do clickhouse-client --user $CLICKHOUSE_USER --password=$CLICKHOUSE_PASSWORD --multiquery < $f; done'
+> docker compose exec clickhouse sh -c 'for f in /docker-entrypoint-initdb.d/0[4567]*.sql; do clickhouse-client --user $CLICKHOUSE_USER --password=$CLICKHOUSE_PASSWORD --multiquery < $f; done'
 > ```
 
 ## Deneyleri çalıştırma
 
-Deneyler 3 senaryo × 3 seed (42, 43, 44) × 2 mod = **18 koşu**. Her koşunun ayrı bir `run_id` (UUID) değeri vardır. Her iki modda da aynı rota dosyası, aynı süre (900 simülasyon saniyesi) ve aynı hız ayarı kullanılır.
+| Komut | İşlev |
+| --- | --- |
+| `sh scripts/demo.sh fixed normal 42` | Sabit zamanlı tek koşu |
+| `sh scripts/demo.sh threshold surge 42` | Eşik tabanlı tek koşu |
+| `sh scripts/demo.sh mappo side_heavy 42` | MAPPO ile tek koşu |
+| `sh scripts/demo.sh compare` | 3 senaryo × 3 seed × 2 mod (18 koşu) |
+| `sh scripts/demo.sh all` | MAPPO dahil 27 koşu |
+
+Toplu deneyler varsayılan olarak 4101, 4102 ve 4103 seed'lerini kullanır. 42, 43 ve 44 için servisler ayaktayken:
 
 ```bash
-python scripts/run_experiments.py fixed
-python scripts/run_experiments.py threshold
+docker compose run --rm --no-deps --entrypoint python producer scripts/run_experiments.py --seeds 42 43 44
 ```
 
-Her mod yaklaşık 70 dakika sürer. Simülasyon, controller yanıtının koşu bitmeden ulaşması için 0,5 gerçek saniye/adım hızında çalışır (`STEP_DELAY_S`). Betik her koşudan sonra şunları yapar:
-
-- Ham kayıt sayısını doğrular (900 adım × 3 kavşak = 2.700).
-- Araç yolculuk sonuçlarını `trip_results` ve `run_summary` tablolarına yükler.
-- Koşuyu `results/experiments_log.csv` dosyasına yazar.
-
-Önceden tamamlanmış (senaryo, seed, mod) kombinasyonları atlanır. Zorla tekrarlamak için `--force` kullanılır. Betik kesilirse aynı komutla kaldığı yerden devam eder.
-
-Tek bir koşu çalıştırmak için:
+Her grupta bütün modlar aynı rota dosyasını okur. Yolculuk sonuçları koşu bitince ClickHouse'a yüklenir. Toplu deneyin listesi `results/experiment_UUID.jsonl` dosyasına yazılır ve şöyle doğrulanır:
 
 ```bash
-CONTROL_MODE=threshold STEP_DELAY_S=0.5 docker compose --profile sim run --rm producer surge --seed 42
+docker compose run --rm --no-deps --entrypoint python producer scripts/verify_live.py results/experiment_UUID.jsonl
 ```
-
-(Windows PowerShell'de: `$env:CONTROL_MODE="threshold"; $env:STEP_DELAY_S="0.5"` yazıp ardından `docker compose --profile sim run --rm producer surge --seed 42`.)
 
 ## Senaryolar
 
@@ -171,6 +167,10 @@ Mesaj anahtarı `run_id|junction_id` biçimindedir.
 
 Seed bazında ayrıntılı tablolar ve yorum proje raporunda yer alır.
 
+### MAPPO ek deneyi
+
+Model ayrıntıları [mappo/README.md](mappo/README.md) içindedir. [27 koşuluk canlı deney tablosu](results/experiment_136bc6e7-290e-41a7-b462-41de894f207b.csv), [bağımsız SUMO testi](mappo/runs/final_0075/summary.csv) ve [Sunum.html](Sunum.html) önceki, daha yüksek araç talebiyle ve 10/5/3/7 eşikleriyle üretilmiştir. Model de o talep üzerinde eğitilmiştir. Bu sonuçlar yukarıdaki tabloyla doğrudan karşılaştırılamaz.
+
 ## Sonuçları inceleme
 
 Grafana panelinde canlı durumun yanında **koşu özeti**, **fixed/threshold karşılaştırması**, **uçtan uca gecikme** ve **karar durumu** panelleri bulunur. Aynı bilgiler SQL ile de alınabilir:
@@ -213,17 +213,18 @@ docker compose config --quiet
 ```
 producer/         SUMO + TraCI, Kafka üretici, sinyal uygulayıcı, yolculuk çıktısı (Docker)
 spark_streaming/  Bronze ve 5 sn pencere işleri (Docker)
-controller/       Eşik tabanlı karar servisi ve testleri (Docker)
+controller/       Eşik tabanlı ve MAPPO karar servisi, testleri (Docker)
+mappo/            MAPPO eğitimi, değerlendirme ve seçilen model
 clickhouse/init/  Bronze, Silver, Gold, karar ve yolculuk tabloları
 grafana/          Veri kaynağı, panel yükleyici ve panel tanımı
 sumo_network/     Ağ, sinyal programları, senaryolar ve rota dosyaları
 scripts/          Ağ/rota/program üretimi ve deney betiği
 docs/             Mimari diyagram ve sonuç grafikleri
-results/          Koşu çıktıları (Git'e alınmaz)
+results/          Koşu çıktıları (doğrulanan tablo dışında Git'e alınmaz)
 ```
 
 ## Veri kaynakları ve kütüphaneler
 
 - Yol ağı: © OpenStreetMap katkıcıları (ODbL), OSM API ile indirilen bölge, SUMO `netconvert` ile dönüştürülmüştür.
-- Eclipse SUMO 1.29.0 (TraCI, `duarouter`), Apache Kafka 3.8, Apache Spark 3.5.3, ClickHouse 25.8, Grafana 12.3.
+- Eclipse SUMO 1.29.0 (TraCI, `duarouter`), Apache Kafka 3.8, Apache Spark 3.5.3, ClickHouse 25.8, Grafana 11.6.5.
 - Python: `kafka-python`, `traci`, `sumolib`.

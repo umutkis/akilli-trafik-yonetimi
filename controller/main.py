@@ -1,6 +1,8 @@
 import argparse
 import json
 import logging
+import os
+from inference import Policy, load_actor
 import time
 import uuid
 
@@ -11,7 +13,9 @@ from kafka_client import KafkaClient
 
 
 class Service:
-    def __init__(self, cfg, logger, send):
+    def __init__(self, cfg, logger, send, mode="threshold"):
+        self.mode = mode
+        self.actor = load_actor() if mode == "mappo" else None
         self.cfg = cfg
         self.logger = logger
         self.send = send
@@ -35,10 +39,15 @@ class Service:
         if topic == self.cfg.applied:
             self.feedback(key, msg)
             return
-        if topic != self.cfg.metrics or msg.get("control_mode") != "threshold":
+        if topic != self.cfg.metrics or msg.get("control_mode") != self.mode:
+            return
+        # Son cevrimden sonra uygulanamayacak karari gonderme
+        end, stop = msg.get("window_end_s"), msg.get("sim_end_s")
+        if type(stop) is int and type(end) is int and (end + 79) // 80 * 80 >= stop:
             return
         if key not in self.states:
-            self.states[key] = ThresholdController(**self.params)
+            self.states[key] = (Policy(self.actor) if self.mode == "mappo"
+                                else ThresholdController(**self.params))
         decision = self.states[key].evaluate(msg)
         if decision:
             self.logger.log(decision, "requested")
@@ -100,13 +109,16 @@ def main():
         return
 
     client = KafkaClient(cfg)
-    service = Service(cfg, logger, client.send)
+    mode = os.getenv("SERVICE_MODE", "threshold")
+    service = Service(cfg, logger, client.send, mode)
     ready = False
     try:
         while True:
             batch = client.consumer.poll(timeout_ms=500)
             if not ready and client.consumer.assignment():
-                logging.info("Controller ready")
+                logging.info("Controller ready %s", mode)
+                from pathlib import Path
+                Path("/tmp/controller-ready").touch()
                 ready = True
             for records in batch.values():
                 for record in records:
@@ -116,6 +128,14 @@ def main():
                         logging.warning("Invalid JSON at offset %s", record.offset)
                         continue
                     service.process(record.topic, msg)
+                    # Hizlandirilmis kosuda islenen pencereyi ureticiye bildir
+                    if (record.topic == cfg.metrics and isinstance(msg, dict)
+                            and mode == "threshold" and msg.get("control_mode") == mode
+                            and type(msg.get("window_end_s")) is int
+                            and msg["window_end_s"] % 80 in (25, 50, 75)
+                            and msg.get("run_id") and msg.get("junction_id")):
+                        client.send(dict(run_id=msg["run_id"], junction_id=msg["junction_id"],
+                                         window_end_s=msg["window_end_s"], sync=True))
             if batch:
                 client.consumer.commit()
             service.expire()

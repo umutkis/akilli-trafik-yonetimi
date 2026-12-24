@@ -1,6 +1,7 @@
 apiVersion: 1
 providers:
-  - name: traffic
+  - name: SUMO
     type: file
+    allowUiUpdates: false
     options:
-      path: /var/lib/grafana/dashboards
+      path: /dashboards
