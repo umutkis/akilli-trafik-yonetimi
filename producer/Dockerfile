@@ -3,7 +3,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglu1-mesa libxrender1 libxft2 libgomp1 && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt eclipse-sumo==1.29.0
+RUN pip install --no-cache-dir -r requirements.txt eclipse-sumo==1.29.0 sumo-data==1.29.0
 COPY producer/ producer/
 COPY scripts/generate_routes.py scripts/run_experiments.py scripts/verify_live.py scripts/
 ENTRYPOINT ["python","producer/producer.py"]
