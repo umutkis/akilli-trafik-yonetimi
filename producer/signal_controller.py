@@ -22,7 +22,8 @@ class SignalController:
         self.tls_ids = tls_ids
         self.pending = {}
         self.seen = set()
-        self.last_phase = {}
+        self.ready = {}
+        self.timeout = float(os.getenv("SYNC_TIMEOUT_S", "15"))
         self.consumer = KafkaConsumer(bootstrap_servers=bootstrap, enable_auto_commit=False)
         partitions = [TopicPartition(PLANS_TOPIC, p) for p in self.consumer.partitions_for_topic(PLANS_TOPIC)]
         self.consumer.assign(partitions)
@@ -46,23 +47,38 @@ class SignalController:
         print(f"karar {status}: {str(command.get('junction_id'))[-12:]} {command.get('plan_id')} {detail}", flush=True)
 
     def check(self, command, sim_time):
-        if self.control_mode != "threshold":
+        if self.control_mode not in ("threshold", "mappo"):
             return "sabit modda komut uygulanmaz"
         if command["junction_id"] not in self.tls_ids:
             return "bilinmeyen kavsak"
         if command["plan_id"] not in VALID_PLANS:
             return "bilinmeyen plan"
-        age = sim_time - command["window_end_s"]
+        end = command["window_end_s"]
+        if type(end) is not int or end <= 0:
+            return "gecersiz pencere"
+        if self.control_mode == "mappo" and (end % 80 != 75 or sim_time > end + 5):
+            return "cevrim kacirildi"
+        age = sim_time - end
         if age < 0 or age > MAX_AGE_S:
             return "komutun suresi gecmis"
         return ""
 
-    def receive(self, sim_time):
-        for records in self.consumer.poll(timeout_ms=0).values():
+    def receive(self, sim_time, timeout=0):
+        for records in self.consumer.poll(timeout_ms=timeout).values():
             for record in records:
                 try:
                     command = json.loads(record.value)
+                    if (not isinstance(command, dict) or command.get("run_id") != self.run_id
+                            or command.get("control_mode", "threshold") != self.control_mode):
+                        continue
+                    junction = command.get("junction_id")
+                    if command.get("sync") and self.control_mode == "threshold":
+                        if junction in self.tls_ids and command["window_end_s"] <= sim_time:
+                            self.ready[junction] = command["window_end_s"]
+                        continue
                     command = {name: command[name] for name in FIELDS}
+                    if not isinstance(command["decision_id"], str):
+                        continue
                 except (ValueError, KeyError, TypeError):
                     print("gecersiz komut atlandi", flush=True)
                     continue
@@ -83,13 +99,17 @@ class SignalController:
 
     def apply(self, sim_time):
         for tls_id in self.tls_ids:
-            phase = traci.trafficlight.getPhase(tls_id)
-            cycle_start = phase == 0 and self.last_phase.get(tls_id, 0) != 0
-            self.last_phase[tls_id] = phase
-            if not cycle_start or tls_id not in self.pending:
+            if sim_time % 80:
                 continue
-            command = self.pending.pop(tls_id)
-            plan = command["plan_id"]
+            command = self.pending.pop(tls_id, None)
+            if command is None and self.control_mode != "mappo":
+                continue
+            # Komut gelmezse onceki onceligi sonraki cevrime tasima
+            if command is None:
+                print(f"MAPPO fallback {sim_time} {tls_id}", flush=True)
+            plan = command["plan_id"] if command else "fixed"
+            if traci.trafficlight.getNextSwitch(tls_id) != sim_time:
+                raise RuntimeError("Unexpected cycle boundary")
             traci.trafficlight.setProgram(tls_id, plan)
             traci.trafficlight.setPhase(tls_id, 0)
             logic = next(l for l in traci.trafficlight.getAllProgramLogics(tls_id) if l.programID == plan)
@@ -101,14 +121,34 @@ class SignalController:
                 and abs(remaining - logic.phases[0].duration) < 0.01
             )
             detail = f"faz0={remaining:.0f}s"
-            self.report(command, "applied" if ok else "failed", detail, sim_time, actual)
+            if command:
+                self.report(command, "applied" if ok else "failed", detail, sim_time, actual)
+            if not ok:
+                traci.trafficlight.setProgram(tls_id, "fixed")
+                traci.trafficlight.setPhase(tls_id, 0)
+                raise RuntimeError("SUMO signal verification failed")
 
     def step(self, sim_time):
         self.receive(sim_time)
-        self.apply(sim_time)
+        # Spark gecikmesinde simulasyon saatini sinirli sure beklet
+        checkpoints = (75,) if self.control_mode == "mappo" else (25, 50, 75)
+        stop = int(os.getenv("SIM_END_S", "900"))
+        if sim_time % 80 in checkpoints and (sim_time + 79) // 80 * 80 < stop:
+            deadline = time.monotonic() + self.timeout
+            while time.monotonic() < deadline:
+                if self.control_mode == "mappo":
+                    if all(j in self.pending for j in self.tls_ids):
+                        break
+                elif all(self.ready.get(j) == sim_time for j in self.tls_ids):
+                    break
+                self.receive(sim_time, 50)
+            else:
+                print(f"Sync timeout {sim_time}", flush=True)
+        if sim_time < stop:
+            self.apply(sim_time)
 
     def close(self):
         for command in self.pending.values():
             self.report(command, "rejected", "simulasyon bitti")
-        self.producer.flush()
+        self.producer.close()
         self.consumer.close()
