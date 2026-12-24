@@ -201,6 +201,24 @@ Yolculuk bekleme, süre ve duruş ortalamaları yalnızca **tamamlanan araçlar�
 - Controller durumu bellektedir. Servis yeniden başlarsa veya yanıt zaman aşımından sonra gelirse yerel durumla gerçek plan ayrışabilir. Böyle bir koşu yeni bir `run_id` ile tekrarlanmalıdır.
 - Gerçek zamana yakın yavaşlatma (`STEP_DELAY_S`) her iki modda aynı kullanılmalıdır.
 
+## Başka bir yol ağıyla kullanım
+
+Kod, ağ dosyasından ve yapılandırmadan okuyacak şekilde ayrılmıştır. Yeni bir bölge için aşağıdaki adımlar izlenir. Bu akış yalnızca Hewlett ağıyla denenmiştir. Ağ üretimi ve rota betikleri için bilgisayarda SUMO kurulu olmalıdır.
+
+1. **Harita:** `OSM_BBOX` ve `OSM_OUT` değerlerini verip `python scripts/download_osm.py` çalıştırın. Çıkan `.osm` dosyasını SUMO ağına dönüştürün:
+
+   ```bash
+   netconvert --osm-files sumo_network/osm/hewlett.osm --output-file sumo_network/hewlett.net.xml --proj.utm --output.street-names --tls.default-type actuated --geometry.remove --roundabouts.guess --ramps.guess --junctions.join --tls.join --tls.guess-signals --keep-edges.by-vclass passenger --remove-edges.isolated
+   ```
+
+   Compose kurulumu `sumo_network/hewlett.net.xml` adını beklediği için dosya adlarını koruyun.
+2. **Kavşak kimlikleri:** Yeni trafik ışığı kimliklerini `.env` içinde `TLS_IDS` olarak virgülle ayırarak yazın. Deney betiği (`run_experiments.py`) koşu başına üç kavşak bekler.
+3. **Sinyal planları:** `sumo_network/signal_plans.json` dosyasında her kimlik için `fixed`, `favor_x` ve `favor_y` yeşil sürelerini tanımlayın, ardından `python scripts/build_tls.py` çalıştırın.
+4. **Yön grupları:** `spark_streaming/lane_groups.json` dosyasında her kavşağın X ve Y şeritlerini tanımlayın.
+5. **Talep:** `sumo_network/scenarios/scenarios.json` dosyasındaki başlangıç ve bitiş yollarını yeni ağa göre yazın (`python scripts/list_edges.py` yardımcı olur), sonra her senaryo ve seed için `python scripts/generate_routes.py <senaryo> --seed <N>` çalıştırın.
+6. **Panel:** `grafana/dashboards/traffic.json` kavşakları A, B ve C olarak kimliğin son hanelerinden tanır. Sorgulardaki bu kalıpları yeni kimliklere göre güncelleyin.
+7. `docker compose up -d --build` ile imajları yeniden oluşturun (`lane_groups.json` Spark imajının içindedir).
+
 ## Testler
 
 ```bash
