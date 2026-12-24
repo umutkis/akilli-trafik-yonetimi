@@ -226,3 +226,7 @@ __marimo__/
 sumo_network/scenarios/*.trips.xml
 sumo_network/scenarios/*.rou.xml
 sumo_network/scenarios/*.rou.alt.xml
+
+# Sadece dogrulanan canli deney tablosunu tut
+/results/*
+!/results/experiment_136bc6e7-290e-41a7-b462-41de894f207b.csv

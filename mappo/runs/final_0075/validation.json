@@ -1,0 +1,18 @@
+{
+  "checkpoint": "mappo/runs/identity_300/update_0075.pt",
+  "sha256": "26aad00c122a87977600f20ae91c1656ec8f90a58e7a2f77ffe3087a1e6f2c0e",
+  "seeds": [
+    3001,
+    3002,
+    3003,
+    3004,
+    3005,
+    3006,
+    3007,
+    3008,
+    3009,
+    3010
+  ],
+  "updates": 75,
+  "duration": 900
+}
