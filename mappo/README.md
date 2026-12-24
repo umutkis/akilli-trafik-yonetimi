@@ -20,11 +20,72 @@ python -m pip install -r mappo/requirements.txt
 
 Seçili model `runs/identity_300/update_0075.pt` dosyasındadır. Canlı servis `actor_live.json` kullanır. İlk deneme ve tanılama klasörleri yalnızca geliştirme geçmişini açıklar. Bu klasörler, ara ağırlıklar ve tam eğitim geçmişi depoya dahil değildir. Yeni eğitimi ayrı bir klasörde başlatın.
 
-Bağımsız testin 90 koşusunu proje kökünden yeniden üretmek için boş bir çıktı dizini seçin.
+Bağımsız testin 90 koşusunu proje kökünden yeniden üretmek için boş bir çıktı dizini seçin. Depodaki `scenarios.json` artık daha düşük talep içerir. Eski sonuçlar için eğitimdeki senaryo dosyası `SCENARIO_FILE` ile verilmelidir.
 
 ```sh
-python -B -m mappo.evaluate --checkpoint mappo/runs/identity_300/update_0075.pt --seeds 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010 --output mappo/runs/final_repeat
+git show eac502d:sumo_network/scenarios/scenarios.json > /tmp/scenarios_yuksek.json
+SCENARIO_FILE=/tmp/scenarios_yuksek.json python -B -m mappo.evaluate --checkpoint mappo/runs/identity_300/update_0075.pt --seeds 3001 3002 3003 3004 3005 3006 3007 3008 3009 3010 --output mappo/runs/final_repeat
 ```
+
+## Eğitim sürecinde yaşananlar
+
+Sayılar bu bilgisayardaki eğitim kayıtlarından alındı. İlk deneme ve tanılama klasörleri depoda yoktur. Eğitim ve doğrulama yüksek araç talebiyle yapıldı.
+
+| Adım | Ne yapıldı? | Ne görüldü? |
+|---|---|---|
+| `first` | 8 girdi, 10 güncelleme, 30 koşu | C kavşağı 99 kararın 99'unda X yönünü seçti, A hiç Y seçmedi. Yan yolda bekleme Fixed'e göre ortalama %49,72 arttı |
+| `diagnosis_0010` | 9 koşu yeniden üretildi, 12 müdahale koşusu eklendi | A'nın yan yolundaki kuyruğun çoğu sensör alanının dışındaydı |
+| `sensor_pilot` | 3 yeni sensör ve yeni ödül, 1 güncelleme | Yeni gözlem ve ödül yapısı uçtan uca denendi. Performans için kullanılmadı |
+| `identity_pilot` | Kavşak kimliği, 2 güncelleme | Düzenli doğrulama ve en iyi modeli kaydetme denendi |
+| `identity_300` | 100 güncelleme, 300 koşu | En iyi doğrulama ödülü 75. güncellemede alındı |
+
+### 1. İlk model tek plana takıldı
+
+Eğitim hatasız bitti ama model işe yaramadı. C kavşağında 24 pencerede Y kuyruğu varken bile hep X seçildi. Sekiz girdi tek tek eğitim ortalamasına çekildiğinde de C'nin kararı değişmedi. Bu yüzden eğitimi uzatmadan önce nedeni araştırıldı.
+
+### 2. Model asıl kuyruğu görmüyordu
+
+A'nın yan yolundaki son şerit yalnızca 20,26 m. Bu şeritte ortalama 2,27 duran araç görünürken önceki iki kesimde 7,38 ve 28,97 araç bekliyordu. Bu araçlar ne gözlemde ne de ödülde vardı. İki yaklaşım kesimi ile B'nin bağlantı şeridi gözleme, iki yaklaşım kesimindeki duruşlar ödüle eklendi.
+
+### 3. Aynı ağ üç farklı kavşağı ayırt edemiyordu
+
+Actor ağırlıkları ortak, faz düzenleri ise farklı. Sadece C sabit plana alındığında yan yol beklemesi 110,02 saniyeden 89,22 saniyeye indi. Actor girdisine A, B ve C için üç sayılık kimlik eklendi.
+
+### 4. Kuyruk iki kez cezalandırılıyordu
+
+İlk ödülde kuyruk ve bekleme ayrı terimlerdi, oysa ikisi de aynı duran araçlardan hesaplanıyordu. Yeni ödülde tek duruş maliyeti ve varış sayısı kaldı.
+
+### 5. Daha uzun eğitim daha iyi model vermedi
+
+Doğrulama ödülü 5. güncellemede -1,30, 45'te 1,80, 60'ta 0,83, 75'te 1,88 ve 100'de 1,41 oldu. Son model yerine 75. güncelleme seçildi. 10. güncellemede A ve C bütün kararlarda sabit planı seçiyordu, yani takılma eğitimin başında yeniden görüldü. 75. güncellemede A 53 X ve 46 Y, C 50 sabit ve 49 Y kararı verdi.
+
+### İlk model ile seçilen model
+
+Aynı doğrulama seed'leri (2001-2003). Bekleme koşu ortalaması, araç sayıları üç koşunun toplamıdır.
+
+| Senaryo | Bekleme (sn) | Tamamlanan | Yola çıkamayan |
+|---|---:|---:|---:|
+| normal | 109,17 → 99,00 | 675 → 740 | 110 → 118 |
+| surge | 109,94 → 98,07 | 702 → 812 | 315 → 238 |
+| side_heavy | 110,02 → 116,72 | 562 → 673 | 1 → 14 |
+
+Sensör, kimlik, ödül ve eğitim süresi birlikte değişti. Kazancın ne kadarının hangisinden geldiği ayrı ayrı ölçülmedi. İki modelin ödülleri farklı formülle hesaplandığı için karşılaştırılmaz.
+
+### Yüksek talepte kalan sorun
+
+Bağımsız testte (3001-3010) MAPPO 30 eşleşmenin hepsinde Fixed'den fazla araç ulaştırdı. Bekleme normal ve surge'de azaldı, side_heavy'de 10 rotanın 10'unda arttı (ortalama %39,96). Bekleme yalnızca varan araçlardan hesaplandığı için varan araç grubunun değişmesi de bu ortalamayı etkiler.
+
+### Güncel talepte sonuç
+
+Depodaki düşük talep ve 6/3/2/4 eşikleriyle seed 5001-5010 üzerinde 90 koşu yapıldı. Model yeniden eğitilmedi. Fixed'e göre iyileşme:
+
+| Senaryo | Threshold bekleme | Threshold throughput | MAPPO bekleme | MAPPO throughput |
+|---|---:|---:|---:|---:|
+| `normal` | +5,5 % | +2,0 % | +19,3 % | +6,0 % |
+| `surge` | +12,1 % | +10,1 % | +28,5 % | +18,7 % |
+| `side_heavy` | -1,6 % | +3,0 % | +40,6 % | +39,9 % |
+
+MAPPO üç senaryoda da 10 rotanın 10'unda beklemeyi azalttı. Yan yoldaki kötüleşme bu talepte görülmedi. Koşular doğrudan SUMO üzerinde yapıldı, Kafka ve Spark gecikmesi yoktur. Seed 42-44 için 27 koşu daha vardır. Hepsi `runs/guncel_talep/runs.csv` dosyasındadır. `mappo.evaluate` varsayılan olarak 10/5/3/7 eşiklerini kullanır, bu koşularda `ThresholdController` 6/3/2/4 ile çağrıldı.
 
 ## Kavşak kimliği ve düzenli doğrulama
 

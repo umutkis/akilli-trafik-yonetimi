@@ -171,6 +171,34 @@ Seed bazında ayrıntılı tablolar ve yorum proje raporunda yer alır.
 
 Model ayrıntıları [mappo/README.md](mappo/README.md) içindedir. [27 koşuluk canlı deney tablosu](results/experiment_136bc6e7-290e-41a7-b462-41de894f207b.csv), [bağımsız SUMO testi](mappo/runs/final_0075/summary.csv) ve [Sunum.html](Sunum.html) önceki, daha yüksek araç talebiyle ve 10/5/3/7 eşikleriyle üretilmiştir. Model de o talep üzerinde eğitilmiştir. Bu sonuçlar yukarıdaki tabloyla doğrudan karşılaştırılamaz.
 
+Eğitimde öne çıkanlar:
+
+- **İlk model takıldı.** 10 güncellemeden sonra C kavşağı her kararda X yönünü seçti ve yan yolda bekleme Fixed'e göre %49,72 arttı.
+- **Sensör eksiği bulundu.** A'nın yan yolundaki kuyruğun çoğu ölçülen 20 metrelik şeridin gerisindeydi. Üç sensör ve kavşak kimliği eklendi, ödül sadeleştirildi.
+- **En iyi model son model değildi.** 300 koşuluk eğitimde doğrulama ödülü 75. güncellemede 1,88 ile en yüksek değerine ulaştı, 100. güncellemede 1,41'e indi.
+
+Yüksek talepli bağımsız testte MAPPO'nun Fixed'e göre farkı (10 seed, pozitif değer iyileşme):
+
+| Senaryo | Bekleme | Throughput |
+|---|---:|---:|
+| `normal` | +17,8 % | +12,1 % |
+| `surge` | +13,7 % | +16,9 % |
+| `side_heavy` | **-40,0 %** | +14,2 % |
+
+Yan yolda yüksek talepte daha fazla araç hedefe ulaştı ama varan araçların ortalama beklemesi arttı.
+
+**Güncel talep ve 6/3/2/4 eşikleriyle** aynı model yeniden eğitilmeden sınandı. Tablo Fixed'e göre iyileşmeyi gösterir (seed 5001-5010, 90 koşu, doğrudan SUMO, Kafka ve Spark hariç):
+
+| Senaryo | Threshold bekleme | Threshold throughput | MAPPO bekleme | MAPPO throughput |
+|---|---:|---:|---:|---:|
+| `normal` | +5,5 % | +2,0 % | +19,3 % | +6,0 % |
+| `surge` | +12,1 % | +10,1 % | +28,5 % | +18,7 % |
+| `side_heavy` | -1,6 % | +3,0 % | +40,6 % | +39,9 % |
+
+Yan yoldaki bekleme artışı bu talepte görülmedi. Ham koşular [mappo/runs/guncel_talep/runs.csv](mappo/runs/guncel_talep/runs.csv) dosyasındadır.
+
+Ayrıntılı süreç [mappo/README.md](mappo/README.md#eğitim-sürecinde-yaşananlar) içindedir.
+
 ## Sonuçları inceleme
 
 Grafana panelinde canlı durumun yanında **koşu özeti**, **fixed/threshold karşılaştırması**, **uçtan uca gecikme** ve **karar durumu** panelleri bulunur. Aynı bilgiler SQL ile de alınabilir:
