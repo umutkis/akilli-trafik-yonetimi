@@ -1,93 +1,230 @@
-# Hewlett trafik yönetimi
+# Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi
 
-Üç kavşağın ışık sürelerini aynı araç rotaları üzerinde karşılaştırır. Ders deneyi sabit zamanlı kontrol (Fixed) ve kuyruk eşiğine göre karar veren Threshold ile çalışır. Makine öğrenimi içeren MAPPO ayrı bir Compose profili ve ek deneydir.
+Üç bağlantılı sinyalize kavşakta (Hewlett Veterans Memorial Triangle, New York) trafik yoğunluğunu gerçek zamanlı analiz eden ve ışık planını eşik tabanlı kurallarla seçen bir prototip. Sistem, sabit zamanlı kontrolle karşılaştırılır. Pekiştirmeli öğrenme kullanan MAPPO, ayrı bir Compose profiliyle çalışan ek deneydir.
 
-## Çalıştırma
+![Sistem mimarisi](docs/mimari.png)
 
-Docker Desktop veya Docker Engine ve Compose v2 gerekir. Proje kökünde ilk kurulumda `.env.example` dosyasını `.env` olarak kopyalayın. Var olan `.env` dosyasını koruyun. CLICKHOUSE_PASSWORD ve GRAFANA_PASSWORD için farklı yerel parolalar girin. Grafana parolası boşsa ilk kurulum ClickHouse parolasını kullanır. İlk derleme internet erişimi gerektirir.
+## Nasıl çalışır?
 
-```sh
-cp -n .env.example .env
-# Parolalari doldurduktan sonra
-sh scripts/demo.sh threshold normal 42
+1. **SUMO** simülasyonu çalışır. **Producer**, TraCI ile her simülasyon saniyesinde üç kavşağın ölçümünü okuyup Kafka'ya yazar (`traffic.raw`).
+2. **Spark Structured Streaming** iki iş çalıştırır. Birincisi ham mesajları ClickHouse'a (Bronze) yazar. İkincisi 5 saniyelik simülasyon penceresi üzerinden kuyruk, bekleme, hız ve doluluk ortalamalarını hesaplayıp `traffic.metrics` konusuna gönderir.
+3. **Threshold Controller** pencereleri okur. Bir yön art arda iki pencerede yüksek yoğunlukta kalırsa `favor_x` veya `favor_y` planını, rahatlayınca `fixed` planını `signal.plans` konusuna yazar.
+4. Producer kararı **bir sonraki ışık çevriminin başında** uygular. Aktif programı, faz süresini ve sonraki değişim zamanını SUMO'dan doğruladıktan sonra sonucu `signal.applied` konusuna bildirir.
+5. **ClickHouse** ham veriyi, kararları ve araç yolculuk sonuçlarını saklar. **Grafana** canlı durumu ve koşu özetlerini gösterir.
+
+Karar, Spark içinde değil ayrı bir serviste verilir. Analiz ve karar katmanları birbirinden bağımsızdır.
+
+## Gereksinimler
+
+- Docker Desktop (Compose v2)
+
+SUMO, Python kütüphaneleri ve Spark Docker imajlarının içindedir. Bilgisayara ayrıca SUMO kurmak gerekmez. Rota dosyaları depoda hazır gelir.
+
+## Kurulum
+
+Proje kökünde çalışın.
+
+**1. Ayar dosyasını oluşturun.** Yeni kurulumda `.env.example` dosyasını `.env` olarak kopyalayıp iki parolayı doldurun. Gerçek parolalar depoya konmaz, `.env` Git'e alınmaz.
+
+```bash
+cp .env.example .env
 ```
 
-[Grafana'yı açın](http://localhost:3000/d/traffic-live/hewlett?kiosk) ve admin kullanıcı adıyla giriş yapın. Paneller beş saniyede bir yenilenir. Gerektiğinde tarih aralığını koşunun saatine genişletin. Son koşu kartı en son mesaj gönderen koşuyu izler. Sunum için tek koşu çalıştırın.
+(Windows PowerShell'de: `Copy-Item .env.example .env`)
+
+`.env` içinde şu iki satırı doldurun:
+
+```
+CLICKHOUSE_PASSWORD=...
+GRAFANA_PASSWORD=...
+```
+
+Diğer değerler (topic adları, eşikler, adres bilgileri) varsayılanlarıyla çalışır. Hepsi `.env` ile değiştirilebilir.
+
+**2. Altyapıyı başlatın.**
+
+```bash
+docker compose up -d --build
+```
+
+İlk kurulum birkaç dakika sürer. Kafka, topic'ler, iki Spark işi, ClickHouse, Threshold Controller ve Grafana ayağa kalkar. ClickHouse tabloları ve görünümleri (`clickhouse/init/01-07`) ilk açılışta otomatik oluşur. Durumu kontrol edin:
+
+```bash
+docker compose ps
+docker compose logs controller --tail 3
+```
+
+`Controller ready` satırı görünmelidir. Grafana: <http://localhost:3000> (kullanıcı `admin`, parola `.env` içindeki `GRAFANA_PASSWORD`). Paneller: **Hewlett · Canlı trafik** (açılış sayfası) ve ayrıntılar için **Trafik Sinyal Kontrolü**.
+
+> **Mevcut bir ClickHouse volume'u varsa:** `01-03` hazırsa yeni tabloları bir kez uygulayın. Tablolar korunur, veri silinmez.
+>
+> ```bash
+> docker compose exec clickhouse sh -c 'for f in /docker-entrypoint-initdb.d/0[4567]*.sql; do clickhouse-client --user $CLICKHOUSE_USER --password=$CLICKHOUSE_PASSWORD --multiquery < $f; done'
+> ```
+
+## Deneyleri çalıştırma
 
 | Komut | İşlev |
 | --- | --- |
-| `sh scripts/demo.sh fixed normal 42` | Sabit zamanlı referans |
-| `sh scripts/demo.sh threshold surge 42` | Ani yoğunlukta kuyruk kontrolü |
-| `sh scripts/demo.sh mappo side_heavy 42` | Yan yol yoğunluğunda eğitilmiş Actor |
-| `sh scripts/demo.sh compare` | Üç senaryo × üç seed × iki yöntem |
+| `sh scripts/demo.sh fixed normal 42` | Sabit zamanlı tek koşu |
+| `sh scripts/demo.sh threshold surge 42` | Eşik tabanlı tek koşu |
+| `sh scripts/demo.sh mappo side_heavy 42` | MAPPO ile tek koşu |
+| `sh scripts/demo.sh compare` | 3 senaryo × 3 seed × 2 mod (18 koşu) |
 | `sh scripts/demo.sh all` | MAPPO dahil 27 koşu |
-| `docker compose --profile mappo stop` | Verileri koruyarak servisleri durdurma |
 
-Deneyler 4101, 4102 ve 4103 tohumlarını kullanır. Her grup tek rota dosyası üretir. Hızlı deneme için `STEP_DELAY_S=0.02 sh scripts/demo.sh all` kullanılabilir. Simülasyon adımı bir saniye, pencere beş saniye, çevrim 80 saniye, koşu 900 saniyedir. Hızlandırmada Spark bekleme süresi aşılırsa SYNC_TIMEOUT_S değerini artırın. Bekleme sınırı aşılmış deneyleri yeniden çalıştırın.
+Toplu deneyler varsayılan olarak 4101, 4102 ve 4103 seed'lerini kullanır. 42, 43 ve 44 için servisler ayaktayken:
 
-## Veri akışı
-
-```mermaid
-flowchart LR
-  S[SUMO ve TraCI] -->|traffic.raw| K[Kafka]
-  K --> B[Spark Bronze] --> C[(ClickHouse)]
-  K --> M[Spark 5 saniye] -->|traffic.metrics| T[Threshold veya MAPPO]
-  T -->|signal.plans| S
-  S -->|signal.applied| T
-  T --> C
-  S -->|Yolculuk sonuçları| C
-  C --> G[Grafana]
+```bash
+docker compose run --rm --no-deps --entrypoint python producer scripts/run_experiments.py --seeds 42 43 44
 ```
 
-Üretici her saniye üç kavşağın ölçümlerini yayınlar. Bronze ham veriyi saklar. Silver tekrarları ayıklar. Gold görünümleri koşu, akış ve karar ölçümlerini birleştirir. Kafka anahtarı koşu ve kavşak kimliklerini birlikte taşır. İki denetleyici ayrı tüketici gruplarında yalnız kendi modunu işler.
+Her grupta bütün modlar aynı rota dosyasını okur. Yolculuk sonuçları koşu bitince ClickHouse'a yüklenir. Toplu deneyin listesi `results/experiment_UUID.jsonl` dosyasına yazılır ve şöyle doğrulanır:
 
-- Fixed koşusunda komut üretilmez.
-- Threshold iki ardışık pencerede yüksek kuyruk eşiği 10 ve yön farkı en az 3 olduğunda yoğun yöne öncelik verir. Kuyruk iki pencerede 7 altına inince sabit plana döner. Değişiklikten sonra 80 saniye bekler.
-- MAPPO 75. saniyede son beş ölçümü ve kavşak kimliğini kullanır. En yüksek puanlı program 80. saniyenin ölçümünden sonra uygulanır. Eksik gözlem, geçersiz model veya gelmeyen komut için sabit plana döner. [Model ve testler](mappo/README.md).
-- Programlar fixed, favor_x ve favor_y olarak tanımlıdır. TraCI programı, fazı ve ilk faz süresini doğrular. Komut ve yanıtlar decision_id ile eşleşir.
-
-## Kayıtlı sonuçlar
-
-- [Canlı deney tablosu](results/experiment_136bc6e7-290e-41a7-b462-41de894f207b.csv) üç yöntemin aynı rotalardaki 27 koşusunu içerir.
-- [Model seçimi](mappo/runs/identity_300/best.json) ve [doğrulama geçmişi](mappo/runs/identity_300/validation.json) seçilen 75. güncellemeyi belgeler.
-- [Bağımsız SUMO testi](mappo/runs/final_0075/summary.csv) 3001–3010 tohumlarıyla yürütüldü. Canlı Kafka deneyinden ayrı değerlendirilmelidir.
-
-Yeni deneylerin ham yolculuk kayıtları, koşu özetleri ve ara modeller yerel klasörlerde kalır. Geçmiş deneyin doğrulama betiğini yeniden çalıştırmak için aynı koşuların JSONL dosyası ve ClickHouse verisi gerekir. Yeni kurulumda kendi deneyinizi çalıştırıp oluşan JSONL dosyasını kullanın.
-
-## Deneyleri doğrulama
-
-`results/` altında her koşuya ait summary ve trips dosyaları, toplu deneylerde ayrıca experiment_UUID.jsonl oluşur. Konsolda görünen gerçek dosya adını aşağıdaki komuta yazın. Doğrulama aynı ClickHouse veritabanında yapılır.
-
-```sh
+```bash
 docker compose run --rm --no-deps --entrypoint python producer scripts/verify_live.py results/experiment_UUID.jsonl
 ```
 
-CSV, rotaların SHA-256 değerlerini, üç kavşak için toplam 2.700 ölçümü, araç sayılarını ve uygulanabilir kararların geri bildirimini denetleyen betikten çıkar. after_end alanı koşu bittikten sonraki çevrime denk gelen istekleri sayar. İlk canlı deneydeki bu istekler kayıtlarda korunmuştur. Güncel denetleyici bitiş süresini okuyarak bu istekleri önler.
+## Senaryolar
 
-Yolculuk, bekleme ve duruş ortalamaları yalnız tamamlanan yolculukları kapsar. Ağda kalan ve yola çıkamayan araçlar ayrı gösterilir. Kuyruk kavşak başına ortalamadır. Akış tamamlanan araçların saatlik karşılığıdır. Karar gecikmesi pencere sonundaki ölçümden uygulama onayına kadardır ve simülasyonun çevrim beklemesini içerir. rows_per_s ilk üretim ile son kayıt arasındaki duvar saati üzerinden hesaplanır.
+Üç senaryo aynı ağ üzerinde hem sabit hem eşik tabanlı kontrolle çalıştırılır. Talep sentetik ve tekrarlanabilir biçimde üretilir (`sumo_network/scenarios/scenarios.json`).
+
+| Senaryo | Açıklama | İstenen araç (seed 42 / 43 / 44) |
+|---|---|---|
+| `normal` | Ana yönlerde orta, yan yollarda düşük talep | 187 / 174 / 202 |
+| `surge` | Ana yönlerde 300-600. saniyeler arasında ani talep artışı | 214 / 217 / 245 |
+| `side_heavy` | Yan yollardan yüksek katılım | 132 / 122 / 140 |
+
+Rota dosyaları (`*_s42.rou.xml`, `*_s43.rou.xml`, `*_s44.rou.xml`) depoda hazır gelir. Yeniden üretmek için SUMO'nun `duarouter` programı gerekir:
+
+```bash
+python scripts/generate_routes.py normal --seed 42
+```
+
+Betik, istenen araç sayısı ile rotası bulunan araç sayısını karşılaştırır ve kayıpları `*.report.json` dosyasına yazar. `duarouter` bilinmeyen bir yol adında hata vermeden sahte rota üretebildiği için kontrol, rotanın istenen başlangıç ve bitiş yoluyla eşleşip eşleşmediğine de bakar.
+
+## Sinyal programları
+
+Her kavşakta aynı faz sırası, sinyal dizileri ve 4 saniyelik sarı süreleriyle üç program yüklüdür. Çevrim süresi 80 saniyedir, yalnızca yeşil süreler değişir (`sumo_network/signal_plans.json`).
+
+| Program | Anlamı |
+|---|---|
+| `fixed` | Her yöne eşit süre. Başlangıç programı. |
+| `favor_x` | X yönüne uzun yeşil |
+| `favor_y` | Y yönüne uzun yeşil |
+
+`scripts/build_tls.py` bu üç programı ağ dosyasındaki fazlardan üretir. X ve Y şerit grupları `spark_streaming/lane_groups.json` içinde tanımlıdır. Bunlar şerit bazlı yaklaşık talep ölçümüdür.
+
+## Karar mantığı
+
+Eşikler `.env` üzerinden ayarlanır (varsayılan değerler):
+
+| Parametre | Değer | Anlamı |
+|---|---|---|
+| `LOW_THRESHOLD` | 3 | Kuyruk bunun altındaysa yoğunluk düşük |
+| `HIGH_THRESHOLD` | 6 | Kuyruk bu değer ve üstündeyse yoğunluk yüksek, arasında orta |
+| `MIN_DIFFERENCE` | 2 | Öncelik için yönler arası en az fark |
+| `REQUIRED_WINDOWS` | 2 | Art arda gereken pencere sayısı |
+| `EXIT_THRESHOLD` | 4 | Öncelikli yön bunun altına inerse `fixed`'e dönülür (histerezis) |
+| `COOLDOWN_S` | 80 | Başarılı değişimden sonra yeni değişim için en az simülasyon saniyesi |
+
+Önceki değerler 10/5/3/7 idi. Işığın önündeki şeritler kısa olduğu için kuyruk grup başına en fazla birkaç araca ulaşabiliyor ve 10'luk eşik neredeyse hiç aşılmıyordu.
+
+Bekleyen karar 120 gerçek saniye içinde yanıt almazsa zaman aşımına uğrar. Producer, 30 simülasyon saniyesinden eski veya başka koşuya ait komutu reddeder. Sabit modda gelen komut uygulanmaz.
+
+## Mesaj akışı
+
+| Topic | Üretici | Tüketici | İçerik |
+|---|---|---|---|
+| `traffic.raw` | Producer | Spark (iki iş) | Saniyelik kavşak ölçümü (şerit ayrıntılarıyla) |
+| `traffic.metrics` | Spark | Controller | 5 sn pencere özeti |
+| `signal.plans` | Controller | Producer | Plan kararı |
+| `signal.applied` | Producer | Controller | Uygulama sonucu |
+
+Mesaj anahtarı `run_id|junction_id` biçimindedir.
+
+`signal.plans` alanları: `decision_id, run_id, junction_id, window_end_s, source_emit_ts_ms, decided_ts_ms, plan_id (fixed|favor_x|favor_y), reason`.
+
+`signal.applied`, karar alanlarına şunları ekler: `status (applied|failed|rejected), status_detail, applied_ts_ms, applied_sim_s, actual_plan_id`. Başarı yalnızca SUMO'da doğrulandıktan sonra bildirilir.
+
+## Sonuçlar
+
+18 koşunun (3 senaryo × 3 seed × 2 mod) hepsi tamamlandı ve her birinde 2.700 ham ölçüm kaydedildi. Tabloda pozitif değer iyileşmedir (fixed'e göre yüzde değişim, üç seed ortalaması).
+
+| Senaryo | Bekleme | Seyahat | Duruş | Kuyruk | Hız | Throughput |
+|---|---|---|---|---|---|---|
+| `normal` | +5,3 % | 0,0 % | +1,0 % | +5,3 % | +6,6 % | +3,7 % |
+| `surge` | **+23,5 %** | **+14,9 %** | +15,0 % | **+20,5 %** | +28,9 % | +7,2 % |
+| `side_heavy` | -2,3 % | -2,4 % | -2,6 % | +0,5 % | +1,6 % | +2,3 % |
+
+![Senaryo bazında ortalama iyileşme](docs/sonuc_iyilesme.png)
+
+![Koşu bazında bekleme süresi](docs/sonuc_bekleme.png)
+
+- **surge:** Üç seed'in hepsinde belirgin iyileşme var (bekleme %17 ile %28 arası). Adaptif kontrolde daha fazla araç yolculuğunu bitirdi.
+- **normal:** Karışık. Seed 42 ve 44'te iyileşme, seed 43'te küçük kötüleşme var. Fark seed'ler arası değişimle aynı büyüklükte.
+- **side_heavy:** Fayda yok. Seed 43 ve 44'te controller hiç karar üretmedi (sonuçlar fixed ile aynı), seed 42'de bekleme %6,8 arttı.
+- **Sistem:** 48 karardan 43'ü uygulandı ve SUMO'da doğrulandı. 5 karar simülasyon bittikten sonra ulaştığı için reddedildi. Uçtan uca gecikme koşu ortalaması olarak 20 ile 30 sn arasında, ortalama yaklaşık 25 sn.
+
+Seed bazında ayrıntılı tablolar ve yorum proje raporunda yer alır.
+
+### MAPPO ek deneyi
+
+Model ayrıntıları [mappo/README.md](mappo/README.md) içindedir. [27 koşuluk canlı deney tablosu](results/experiment_136bc6e7-290e-41a7-b462-41de894f207b.csv), [bağımsız SUMO testi](mappo/runs/final_0075/summary.csv) ve [Sunum.html](Sunum.html) önceki, daha yüksek araç talebiyle ve 10/5/3/7 eşikleriyle üretilmiştir. Model de o talep üzerinde eğitilmiştir. Bu sonuçlar yukarıdaki tabloyla doğrudan karşılaştırılamaz.
+
+## Sonuçları inceleme
+
+Grafana panelinde canlı durumun yanında **koşu özeti**, **fixed/threshold karşılaştırması**, **uçtan uca gecikme** ve **karar durumu** panelleri bulunur. Aynı bilgiler SQL ile de alınabilir:
 
 ```sql
-SELECT * FROM traffic_db.gold_stream_health;
-SELECT * FROM traffic_db.gold_signal_latency;
 SELECT * FROM traffic_db.gold_run_results;
-SELECT * FROM traffic_db.gold_live_comparison;
+SELECT * FROM traffic_db.gold_experiment_comparison;
+SELECT * FROM traffic_db.gold_signal_latency;
+
+SELECT scenario, uniqExact(seed) AS seeds,
+       avg(wait_gain_pct) AS mean_wait_gain_pct,
+       avg(travel_gain_pct) AS mean_travel_gain_pct,
+       avg(queue_gain_pct) AS mean_queue_gain_pct,
+       avg(throughput_gain_pct) AS mean_throughput_gain_pct
+FROM traffic_db.gold_experiment_comparison
+GROUP BY scenario;
 ```
 
-Grafana karşılaştırması senaryo, tohum, süre ve talebe göre eşleştirir. Aynı ayarlı tekrarları ortalar. Rota içeriğinin eşitliği için deney CSV'sini kullanın. İyileşmede pozitif değer daha iyi sonucu gösterir.
+Pozitif yüzde iyileşme demektir. Her koşuda 2.700 tekil ölçüm ve 540 pencere beklenir.
 
-## Bakım
+Yolculuk bekleme, süre ve duruş ortalamaları yalnızca **tamamlanan araçları** kapsar. Simülasyon sonunda yolda kalan ve hiç yola çıkamayan araçlar `run_summary` tablosunda ayrıca sayılır (`unfinished`, `not_departed`). Karşılaştırmayı yorumlarken bu sayılara da bakılmalıdır. Duruş sayısı, aracın beklemeye giriş sayısıdır.
 
-Portlar varsayılan olarak yalnız localhost üzerinden Kafka 29092, ClickHouse 8123 ve 9000, Grafana 3000 şeklindedir. Çakışmada PORT_29092, PORT_8123, PORT_9000, GRAFANA_PORT değiştirilebilir. Önceki sürümden ayrı başlamak için yeni bir COMPOSE_PROJECT_NAME kullanın. Eski veritabanında 01–06 kuruluysa 07 görünümünü bir kez yükleyin.
+## Bilinen sınırlamalar
 
-```sh
-docker compose exec -T clickhouse sh -c 'clickhouse-client --user "$CLICKHOUSE_USER" --password "$CLICKHOUSE_PASSWORD" --multiquery' < clickhouse/init/07_live.sql
-docker compose --profile mappo logs --tail 40 controller mappo spark-metrics
+- **Kuyruk ölçümü kısa şeritle sınırlıdır.** Kuyruk yalnızca ışığın hemen önündeki şeritlerde sayılır. Geriye taşan kuyruk görünmez.
+- **`side_heavy` senaryosunda A kavşağı darboğazdır.** Yan yoldan gelen araçlar A'nın kırmızısında birikir. Kuyruk ölçüm şeritlerinde eşiği aşmadığı için controller çoğu koşuda devreye girmez ve bu senaryoda iyileşme görülmez.
+- **Karar anında uygulanmaz.** Plan değişimi bir sonraki çevrim başında yapılır, bu da uçtan uca gecikmeye en fazla bir çevrim (80 sn) ekler.
+- Controller durumu bellektedir. Servis yeniden başlarsa veya yanıt zaman aşımından sonra gelirse yerel durumla gerçek plan ayrışabilir. Böyle bir koşu yeni bir `run_id` ile tekrarlanmalıdır.
+- Gerçek zamana yakın yavaşlatma (`STEP_DELAY_S`) her iki modda aynı kullanılmalıdır.
+
+## Testler
+
+```bash
+python -m unittest discover -s controller -v
+docker compose config --quiet
 ```
 
-Yeni Spark pencere şeması metrics_v2 dizinini kullanır. Önceden dolu Kafka üzerinde ilk başlangıçta eski ölçümler tekrar işlenebilir. Bağımsız bir Compose projesiyle temiz bir deney başlatın. Paket yalnızca seçili model kaydını içerir. Yeni eğitim için ayrı bir çıktı dizini kullanın.
+## Proje yapısı
 
-Denetleyici testleri için proje kökündeki izole ortamda requirements.txt içeriğini kurup `python -B -m unittest discover -s controller -v` çalıştırın. Eğitim testlerinin ayrı ortamı mappo/README.md içinde açıklanmıştır.
+```
+producer/         SUMO + TraCI, Kafka üretici, sinyal uygulayıcı, yolculuk çıktısı (Docker)
+spark_streaming/  Bronze ve 5 sn pencere işleri (Docker)
+controller/       Eşik tabanlı ve MAPPO karar servisi, testleri (Docker)
+mappo/            MAPPO eğitimi, değerlendirme ve seçilen model
+clickhouse/init/  Bronze, Silver, Gold, karar ve yolculuk tabloları
+grafana/          Veri kaynağı, panel yükleyici ve panel tanımı
+sumo_network/     Ağ, sinyal programları, senaryolar ve rota dosyaları
+scripts/          Ağ/rota/program üretimi ve deney betiği
+docs/             Mimari diyagram ve sonuç grafikleri
+results/          Koşu çıktıları (doğrulanan tablo dışında Git'e alınmaz)
+```
 
-## Yerel sunum
+## Veri kaynakları ve kütüphaneler
 
-[Sunum.html](Sunum.html) kaydedilmiş verilerle çevrimdışı açılır. Senaryo, tohum ve ölçüt filtreleri vardır. MAPPO kutusu ek deneyi gösterir. Buradaki yüzdeler grup ortalamalarının oranıdır. Grafana ise eşleşen koşuların yüzdelerini ortalar.
+- Yol ağı: © OpenStreetMap katkıcıları (ODbL), OSM API ile indirilen bölge, SUMO `netconvert` ile dönüştürülmüştür.
+- Eclipse SUMO 1.29.0 (TraCI, `duarouter`), Apache Kafka 3.8, Apache Spark 3.5.3, ClickHouse 25.8, Grafana 11.6.5.
+- Python: `kafka-python`, `traci`, `sumolib`.

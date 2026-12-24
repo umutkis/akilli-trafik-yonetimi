@@ -224,7 +224,7 @@ __marimo__/
 
 # Uretilen trafik dosyalari
 sumo_network/scenarios/*.trips.xml
-sumo_network/scenarios/*.rou.xml
+sumo_network/scenarios/*_s[123].rou.xml
 sumo_network/scenarios/*.rou.alt.xml
 
 # Sadece dogrulanan canli deney tablosunu tut

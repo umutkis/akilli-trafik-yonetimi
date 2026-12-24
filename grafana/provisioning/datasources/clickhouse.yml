@@ -13,3 +13,15 @@ datasources:
       defaultDatabase: traffic_db
     secureJsonData:
       password: $CLICKHOUSE_PASSWORD
+  - name: ClickHouse
+    uid: clickhouse
+    type: grafana-clickhouse-datasource
+    isDefault: false
+    jsonData:
+      host: clickhouse
+      port: 9000
+      protocol: native
+      username: traffic_user
+      defaultDatabase: traffic_db
+    secureJsonData:
+      password: $CLICKHOUSE_PASSWORD

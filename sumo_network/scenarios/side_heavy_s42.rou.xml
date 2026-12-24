@@ -1,0 +1,421 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-12-22T23:45:00.554914+03:00 by Eclipse SUMO duarouter 1.29.0
+<duarouterConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/duarouterConfiguration.xsd">
+
+    <input>
+        <net-file value="sumo_network/hewlett.net.xml"/>
+        <route-files value="sumo_network/scenarios\side_heavy_s42.trips.xml"/>
+    </input>
+
+    <output>
+        <output-file value="sumo_network/scenarios\side_heavy_s42.rou.xml"/>
+    </output>
+
+    <report>
+        <no-warnings value="true"/>
+        <ignore-errors value="true"/>
+    </report>
+
+</duarouterConfiguration>
+-->
+
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    <vType id="passenger" vClass="passenger"/>
+    <vehicle id="veh0" type="passenger" depart="7.96" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh1" type="passenger" depart="24.15" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh2" type="passenger" depart="27.11" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh3" type="passenger" depart="33.96" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh4" type="passenger" depart="50.93" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh5" type="passenger" depart="59.23" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh6" type="passenger" depart="60.70" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh7" type="passenger" depart="75.26" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh8" type="passenger" depart="76.97" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh9" type="passenger" depart="78.69" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh10" type="passenger" depart="79.37" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh11" type="passenger" depart="88.86" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh12" type="passenger" depart="94.04" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh13" type="passenger" depart="114.18" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh14" type="passenger" depart="127.22" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh15" type="passenger" depart="135.66" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh16" type="passenger" depart="145.35" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh17" type="passenger" depart="154.67" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh18" type="passenger" depart="160.47" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh19" type="passenger" depart="171.48" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh20" type="passenger" depart="186.56" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh21" type="passenger" depart="195.58" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh22" type="passenger" depart="196.93" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh23" type="passenger" depart="204.38" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh24" type="passenger" depart="214.22" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh25" type="passenger" depart="216.62" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh26" type="passenger" depart="216.95" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh27" type="passenger" depart="222.83" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh28" type="passenger" depart="222.86" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh29" type="passenger" depart="224.25" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh30" type="passenger" depart="225.65" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh31" type="passenger" depart="226.06" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh32" type="passenger" depart="227.32" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh33" type="passenger" depart="233.90" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh34" type="passenger" depart="236.70" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh35" type="passenger" depart="237.04" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh36" type="passenger" depart="240.78" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh37" type="passenger" depart="241.67" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh38" type="passenger" depart="242.61" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh39" type="passenger" depart="246.43" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh40" type="passenger" depart="252.34" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh41" type="passenger" depart="256.00" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh42" type="passenger" depart="265.78" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh43" type="passenger" depart="267.08" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh44" type="passenger" depart="271.98" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh45" type="passenger" depart="277.28" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh46" type="passenger" depart="278.85" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh47" type="passenger" depart="292.16" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh48" type="passenger" depart="298.93" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh49" type="passenger" depart="306.94" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh50" type="passenger" depart="307.88" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh51" type="passenger" depart="313.20" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh52" type="passenger" depart="317.92" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh53" type="passenger" depart="340.91" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh54" type="passenger" depart="349.54" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh55" type="passenger" depart="352.09" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh56" type="passenger" depart="361.53" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh57" type="passenger" depart="366.37" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh58" type="passenger" depart="369.64" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh59" type="passenger" depart="371.65" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh60" type="passenger" depart="387.34" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh61" type="passenger" depart="388.96" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh62" type="passenger" depart="393.22" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh63" type="passenger" depart="403.47" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh64" type="passenger" depart="405.23" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh65" type="passenger" depart="413.76" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh66" type="passenger" depart="415.28" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh67" type="passenger" depart="417.41" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh68" type="passenger" depart="419.55" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh69" type="passenger" depart="431.66" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh70" type="passenger" depart="435.53" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh71" type="passenger" depart="444.47" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh72" type="passenger" depart="449.87" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh73" type="passenger" depart="450.01" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh74" type="passenger" depart="458.93" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh75" type="passenger" depart="460.42" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh76" type="passenger" depart="461.99" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh77" type="passenger" depart="470.91" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh78" type="passenger" depart="474.86" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh79" type="passenger" depart="487.49" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh80" type="passenger" depart="492.63" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh81" type="passenger" depart="506.37" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh82" type="passenger" depart="510.84" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh83" type="passenger" depart="535.80" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh84" type="passenger" depart="546.23" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh85" type="passenger" depart="556.43" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh86" type="passenger" depart="574.07" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh87" type="passenger" depart="576.93" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh88" type="passenger" depart="581.51" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh89" type="passenger" depart="586.81" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh90" type="passenger" depart="595.97" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh91" type="passenger" depart="621.34" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh92" type="passenger" depart="631.42" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh93" type="passenger" depart="632.34" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh94" type="passenger" depart="637.66" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh95" type="passenger" depart="647.64" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh96" type="passenger" depart="657.34" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh97" type="passenger" depart="664.42" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh98" type="passenger" depart="667.08" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh99" type="passenger" depart="675.17" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh100" type="passenger" depart="677.92" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh101" type="passenger" depart="690.53" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh102" type="passenger" depart="700.81" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh103" type="passenger" depart="704.24" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh104" type="passenger" depart="705.98" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh105" type="passenger" depart="710.16" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh106" type="passenger" depart="723.76" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh107" type="passenger" depart="743.89" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh108" type="passenger" depart="744.27" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh109" type="passenger" depart="745.71" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh110" type="passenger" depart="752.18" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh111" type="passenger" depart="777.06" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh112" type="passenger" depart="802.25" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh113" type="passenger" depart="818.87" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh114" type="passenger" depart="820.15" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh115" type="passenger" depart="821.99" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh116" type="passenger" depart="823.17" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh117" type="passenger" depart="824.36" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh118" type="passenger" depart="825.77" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh119" type="passenger" depart="827.64" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh120" type="passenger" depart="828.58" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh121" type="passenger" depart="838.53" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh122" type="passenger" depart="839.44" departLane="best" departSpeed="max">
+        <route edges="-927059297 -1370793754#3 -517361021#2 -1561999363 -420358505#9 -420358505#2 -420358485#1 -420358485#0 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh123" type="passenger" depart="839.49" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh124" type="passenger" depart="841.39" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh125" type="passenger" depart="841.66" departLane="best" departSpeed="max">
+        <route edges="-1229159830#4 -1229159830#3 -1229159830#2 -24121118#2 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh126" type="passenger" depart="848.47" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh127" type="passenger" depart="855.11" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh128" type="passenger" depart="855.29" departLane="best" departSpeed="max">
+        <route edges="-1376113539#10 -1376113539#9 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh129" type="passenger" depart="858.56" departLane="best" departSpeed="max">
+        <route edges="-541795852#6 -541795852#5 -541795852#4 -541795852#2 -24131110 -24122510 -420358494#1 -1370010908#2 -1370010908#0"/>
+    </vehicle>
+    <vehicle id="veh130" type="passenger" depart="869.01" departLane="best" departSpeed="max">
+        <route edges="1370010908#0 1370010908#1 420358494#0 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+    <vehicle id="veh131" type="passenger" depart="875.20" departLane="best" departSpeed="max">
+        <route edges="24121118#0 24121118#1 24131285#0 -1376113539#8 -24137623#9 -24137623#2 420358485#0 420358485#1 420358500 420358505#4 1561999363 420358489 517361021#4 420358482"/>
+    </vehicle>
+</routes>

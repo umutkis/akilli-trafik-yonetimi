@@ -1,0 +1,579 @@
+{
+ "uid": "trafik",
+ "title": "Trafik Sinyal Kontrolü",
+ "schemaVersion": 39,
+ "refresh": "5s",
+ "time": {
+  "from": "now-30m",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "run_id",
+    "label": "Koşu",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-clickhouse-datasource",
+     "uid": "clickhouse"
+    },
+    "refresh": 2,
+    "query": "SELECT toString(run_id) FROM traffic_db.bronze_traffic_raw GROUP BY run_id ORDER BY max(emit_ts_ms) DESC"
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "title": "Anlık kuyruk (araç)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C') AS kavsak, argMax(queue_len, sim_time) AS deger FROM traffic_db.bronze_traffic_raw WHERE run_id = toUUID('${run_id}') GROUP BY kavsak ORDER BY kavsak"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "values": true,
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/^deger$/"
+    },
+    "textMode": "value_and_name"
+   }
+  },
+  {
+   "id": 2,
+   "title": "Anlık bekleme",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C') AS kavsak, argMax(waiting_time_s, sim_time) AS deger FROM traffic_db.bronze_traffic_raw WHERE run_id = toUUID('${run_id}') GROUP BY kavsak ORDER BY kavsak"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "values": true,
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "/^deger$/"
+    },
+    "textMode": "value_and_name"
+   }
+  },
+  {
+   "id": 3,
+   "title": "Aktif sinyal planı",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 8,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C') AS kavsak, argMax(program, sim_time) AS plan, argMax(phase, sim_time) AS faz FROM traffic_db.bronze_traffic_raw WHERE run_id = toUUID('${run_id}') GROUP BY kavsak ORDER BY kavsak"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Kuyruk uzunluğu",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "timeseries",
+     "format": 0,
+     "rawSql": "SELECT toStartOfInterval(fromUnixTimestamp64Milli(toInt64(emit_ts_ms)), INTERVAL 1 second) AS time, multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C') AS kavsak, avg(queue_len) AS deger FROM traffic_db.bronze_traffic_raw WHERE run_id = toUUID('${run_id}') GROUP BY time, kavsak ORDER BY time"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Bekleme süresi",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 5,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "timeseries",
+     "format": 0,
+     "rawSql": "SELECT toStartOfInterval(fromUnixTimestamp64Milli(toInt64(emit_ts_ms)), INTERVAL 1 second) AS time, multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C') AS kavsak, avg(waiting_time_s) AS deger FROM traffic_db.bronze_traffic_raw WHERE run_id = toUUID('${run_id}') GROUP BY time, kavsak ORDER BY time"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Ortalama hız (m/s)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 13,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "velocityms"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "timeseries",
+     "format": 0,
+     "rawSql": "SELECT toStartOfInterval(fromUnixTimestamp64Milli(toInt64(emit_ts_ms)), INTERVAL 1 second) AS time, multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C') AS kavsak, avg(mean_speed_ms) AS deger FROM traffic_db.bronze_traffic_raw WHERE run_id = toUUID('${run_id}') GROUP BY time, kavsak ORDER BY time"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "title": "Doluluk (%)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 13,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "timeseries",
+     "format": 0,
+     "rawSql": "SELECT toStartOfInterval(fromUnixTimestamp64Milli(toInt64(emit_ts_ms)), INTERVAL 1 second) AS time, multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C') AS kavsak, avg(occupancy_pct) AS deger FROM traffic_db.bronze_traffic_raw WHERE run_id = toUUID('${run_id}') GROUP BY time, kavsak ORDER BY time"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "title": "Sinyal planı zaman çizelgesi",
+   "type": "state-timeline",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 21,
+    "w": 24,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT fromUnixTimestamp64Milli(toInt64(emit_ts_ms)) AS time, anyIf(program, multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C')='A') AS A, anyIf(program, multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C')='B') AS B, anyIf(program, multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C')='C') AS C FROM traffic_db.bronze_traffic_raw WHERE run_id = toUUID('${run_id}') GROUP BY time ORDER BY time"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "title": "İşlenen kayıt / saniye",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 28,
+    "w": 12,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "timeseries",
+     "format": 0,
+     "rawSql": "SELECT toStartOfSecond(ingested_at) AS s, count() AS kayit FROM traffic_db.bronze_traffic_raw WHERE run_id = toUUID('${run_id}') GROUP BY s ORDER BY s"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "title": "Eksik ölçüm (veri akışı sürekliliği)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 28,
+    "w": 12,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT toInt64(max(sim_time)) * 3 - uniqExact(junction_id, sim_time) AS deger FROM traffic_db.bronze_traffic_raw WHERE run_id = toUUID('${run_id}')"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "title": "Koşu özeti (tüm koşular, Gold)",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 35,
+    "w": 24,
+    "h": 9
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT scenario AS senaryo, seed, control_mode AS mod, requested AS istenen, completed AS biten, unfinished AS yolda_kalan, not_departed AS giremeyen, round(wait_s,1) AS bekleme_s, round(travel_s,1) AS sure_s, round(stops,2) AS durus, round(queue,2) AS kuyruk, round(speed_mps,2) AS hiz_ms, round(throughput_vph,0) AS gecis_saat FROM traffic_db.gold_run_results ORDER BY scenario, seed, control_mode"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "title": "Fixed ve threshold karşılaştırma (% iyileşme, seed bazında)",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 44,
+    "w": 24,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT scenario AS senaryo, seed, round(fixed_wait_s,1) AS fixed_bekleme_s, round(threshold_wait_s,1) AS threshold_bekleme_s, wait_gain_pct AS bekleme_iyilesme, travel_gain_pct AS sure_iyilesme, stops_gain_pct AS durus_iyilesme, queue_gain_pct AS kuyruk_iyilesme, speed_gain_pct AS hiz_iyilesme, throughput_gain_pct AS gecis_iyilesme FROM traffic_db.gold_experiment_comparison ORDER BY scenario, seed"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "title": "Senaryo bazında ortalama iyileşme (%)",
+   "type": "barchart",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 52,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT scenario AS senaryo, round(avg(wait_gain_pct),1) AS bekleme, round(avg(travel_gain_pct),1) AS sure, round(avg(queue_gain_pct),1) AS kuyruk FROM traffic_db.gold_experiment_comparison GROUP BY scenario ORDER BY scenario"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "title": "Uçtan uca gecikme (seçili koşu, Gold)",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 52,
+    "w": 12,
+    "h": 8
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT applied_count AS uygulanan_karar, round(avg_decision_ms) AS karar_ms, round(avg_latency_ms) AS ort_gecikme_ms, p95_latency_ms AS p95_gecikme_ms FROM traffic_db.gold_signal_latency WHERE run_id = toUUID('${run_id}')"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "title": "Karar durumları (seçili koşu)",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 60,
+    "w": 8,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT status AS durum, count() AS adet FROM traffic_db.signal_decisions FINAL WHERE run_id = toUUID('${run_id}') GROUP BY status ORDER BY status"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "title": "Uygulanan plan değişimleri (seçili koşu)",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-clickhouse-datasource",
+    "uid": "clickhouse"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 60,
+    "w": 16,
+    "h": 7
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-clickhouse-datasource",
+      "uid": "clickhouse"
+     },
+     "editorType": "sql",
+     "queryType": "table",
+     "format": 1,
+     "rawSql": "SELECT multiIf(junction_id LIKE '%369056', 'A', junction_id LIKE '%369058', 'B', 'C') AS kavsak, plan_id AS plan, window_end_s AS pencere_s, applied_sim_s AS uygulama_s, applied_ts_ms - source_emit_ts_ms AS gecikme_ms FROM traffic_db.signal_decisions FINAL WHERE run_id = toUUID('${run_id}') AND status = 'applied' ORDER BY applied_sim_s"
+    }
+   ]
+  }
+ ]
+}
